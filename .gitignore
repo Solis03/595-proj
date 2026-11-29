@@ -22,6 +22,7 @@ results/extension/runs/gpu_budget.json
 results/scaling/*.sqlite*
 results/scaling/pipeline/*.sqlite*
 results/scaling/data/inputs.json
+results/scaling/runs/*.partial.json
 results/jev/manifest.json
 results/jev/*.sqlite*
 

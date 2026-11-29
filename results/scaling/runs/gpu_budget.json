@@ -78,5 +78,195 @@
     "elapsed_seconds": 483.7970000000205,
     "worker_budget_seconds": 493.7959999998566,
     "worker_pid": 2220
+  },
+  {
+    "split": "pilot-recovery",
+    "model": "Qwen3-32B",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-11-29T04:24:57.482358+00:00",
+    "elapsed_seconds": 98.53099999999999,
+    "worker_budget_seconds": 360,
+    "worker_pid": 4688
+  },
+  {
+    "split": "core-1",
+    "model": "Qwen3-8B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T04:27:17.202529+00:00",
+    "elapsed_seconds": 974.031,
+    "worker_budget_seconds": 27587.453999999867,
+    "worker_pid": 23252
+  },
+  {
+    "split": "core-1",
+    "model": "Qwen3-14B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T04:43:31.259734+00:00",
+    "elapsed_seconds": 1585.5629999999999,
+    "worker_budget_seconds": 26613.422999999868,
+    "worker_pid": 7848
+  },
+  {
+    "split": "core-1",
+    "model": "Qwen3-32B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T05:09:56.869640+00:00",
+    "elapsed_seconds": 3761.375,
+    "worker_budget_seconds": 25027.859999999866,
+    "worker_pid": 2508
+  },
+  {
+    "split": "core-1",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T06:12:38.271790+00:00",
+    "elapsed_seconds": 2428.125000000001,
+    "worker_budget_seconds": 21266.484999999866,
+    "worker_pid": 6864
+  },
+  {
+    "split": "core-2",
+    "model": "Qwen3-8B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T06:53:06.429432+00:00",
+    "elapsed_seconds": 938.2029999999995,
+    "worker_budget_seconds": 18838.35999999987,
+    "worker_pid": 21792
+  },
+  {
+    "split": "core-2",
+    "model": "Qwen3-14B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T07:08:44.668060+00:00",
+    "elapsed_seconds": 1516.5159999999996,
+    "worker_budget_seconds": 17900.15699999987,
+    "worker_pid": 15048
+  },
+  {
+    "split": "core-2",
+    "model": "Qwen3-32B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T07:34:01.219831+00:00",
+    "elapsed_seconds": 3611.0159999999996,
+    "worker_budget_seconds": 16383.64099999987,
+    "worker_pid": 5620
+  },
+  {
+    "split": "core-2",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T08:34:12.270523+00:00",
+    "elapsed_seconds": 2359.5149999999976,
+    "worker_budget_seconds": 12772.62499999987,
+    "worker_pid": 12824
+  },
+  {
+    "split": "core-3",
+    "model": "Qwen3-8B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T09:13:31.929237+00:00",
+    "elapsed_seconds": 903.2659999999996,
+    "worker_budget_seconds": 10413.109999999873,
+    "worker_pid": 12852
+  },
+  {
+    "split": "core-3",
+    "model": "Qwen3-14B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T09:28:35.229267+00:00",
+    "elapsed_seconds": 1528.155999999999,
+    "worker_budget_seconds": 9509.843999999874,
+    "worker_pid": 12576
+  },
+  {
+    "split": "core-3",
+    "model": "Qwen3-32B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T09:54:03.407662+00:00",
+    "elapsed_seconds": 3521.3899999999994,
+    "worker_budget_seconds": 7981.687999999875,
+    "worker_pid": 11084
+  },
+  {
+    "split": "core-3",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T10:52:44.814378+00:00",
+    "elapsed_seconds": 2272.6409999999996,
+    "worker_budget_seconds": 4460.297999999875,
+    "worker_pid": 23428
+  },
+  {
+    "split": "ablation",
+    "model": "Qwen3-32B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T11:30:37.527146+00:00",
+    "elapsed_seconds": 1713.7970000000023,
+    "worker_budget_seconds": 5471.687999999835,
+    "worker_pid": 12596
+  },
+  {
+    "split": "ablation",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-29T11:59:11.341977+00:00",
+    "elapsed_seconds": 1103.844000000001,
+    "worker_budget_seconds": 3757.8909999998323,
+    "worker_pid": 6800
+  },
+  {
+    "split": "precision",
+    "model": "Qwen3-32B",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-11-29T12:17:35.231047+00:00",
+    "elapsed_seconds": 1688.311999999998,
+    "worker_budget_seconds": 7154.046999999831,
+    "worker_pid": 3428
+  },
+  {
+    "split": "precision",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-11-29T12:45:43.554629+00:00",
+    "elapsed_seconds": 1067.8909999999996,
+    "worker_budget_seconds": 5465.734999999833,
+    "worker_pid": 13796
+  },
+  {
+    "split": "precision-extra",
+    "model": "Qwen3-32B",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-11-29T13:03:31.467438+00:00",
+    "elapsed_seconds": 1824.3439999999973,
+    "worker_budget_seconds": 4397.84399999983,
+    "worker_pid": 3764
+  },
+  {
+    "split": "precision-extra",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-11-29T13:33:55.824222+00:00",
+    "elapsed_seconds": 1160.5,
+    "worker_budget_seconds": 2573.4999999998327,
+    "worker_pid": 7240
   }
 ]

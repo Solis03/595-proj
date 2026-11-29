@@ -11,6 +11,7 @@
 \input{extension_generated/facts}
 \newif\ifscaling
 \newcommand{\StudyModels}{three Qwen3 judges}
+\newcommand{\ScaleAbstract}{}
 \IfFileExists{scaling_generated/status.tex}{\input{scaling_generated/status}}{}
 
 \begin{document}
@@ -18,10 +19,7 @@
 
 \begin{abstract}
 \input{extension_generated/abstract}
-\ifscaling
-We compare the duplication effects across model sizes and a second model family,
-and use a factorial comparison to test which wording contributes to the rubric's response.
-\fi
+\ScaleAbstract{}
 \end{abstract}
 
 \section{Introduction}

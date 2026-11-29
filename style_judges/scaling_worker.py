@@ -109,11 +109,11 @@ def bucket_jobs(rows, model, ablation):
     return {key: sorted(jobs) for key, jobs in sorted(buckets.items())}
 
 
-def batch_profile(scorer, cases):
+def batch_profile(scorer, cases, batch_sizes=(1, 2, 4, 8, 16)):
     torch = scorer.torch
-    baseline = [scorer.score([ids])[0] for ids in cases]
+    baseline = None
     trials = []
-    for size in (1, 2, 4, 8, 16):
+    for size in batch_sizes:
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
         durations = []
@@ -125,9 +125,13 @@ def batch_profile(scorer, cases):
                 output.extend(scorer.score(cases[start:start + size]))
                 durations.append(time.perf_counter() - clock)
         except torch.cuda.OutOfMemoryError:
+            if size == 1:
+                raise
             trials.append(dict(batch=size, reason="out_of_memory"))
             continue
         peak, free = scorer.memory()
+        if size == 1:
+            baseline = output
         parity = all(same_scores(a, b) for a, b in zip(baseline, output, strict=True))
         trials.append(dict(batch=size, seconds=sum(durations) / len(cases),
                            p90=statistics.quantiles(durations, n=10, method="inclusive")[8]
@@ -141,18 +145,33 @@ def batch_profile(scorer, cases):
                 trials=trials, sample_size=len(cases))
 
 
-def pilot(root, model, precision, data, result_path):
-    scorer = Scorer(model, precision)
+def pilot(root, model, precision, data, result_path, signature, *, recovery=False):
     rows = {row["pair_id"]: row for row in data["development"]}
     buckets = bucket_jobs(rows.values(), model, False)
-    profile = {}
+    checkpoint = result_path.with_suffix(".partial.json")
+    previous = read_json(checkpoint) if checkpoint.is_file() else {}
+    identity = dict(input_manifest=signature, revision=REVISIONS[model], model=model, precision=precision)
+    if previous and any(previous.get(key) != value for key, value in identity.items()):
+        raise RuntimeError("Pilot checkpoint differs from the current inputs or checkpoint revision")
+    profile = previous.get("bands", {})
+    if set(profile) == {str(key) for key in buckets}:
+        write_json(result_path, previous)
+        checkpoint.unlink()
+        return
+    scorer = Scorer(model, precision)
+    sample_size = 8 if recovery else 16
+    batch_sizes = (1,) if recovery else (1, 2, 4, 8, 16)
     for key, jobs in buckets.items():
-        selected = [jobs[round(i * (len(jobs) - 1) / 15)] for i in range(16)]
+        if str(key) in profile:
+            continue
+        selected = [jobs[round(i * (len(jobs) - 1) / (sample_size - 1))] for i in range(sample_size)]
         cases = [scorer.encoder.encode(rows[pair], arm, order, prompt, check_labels=i == 0)
                  for i, (_, pair, arm, order, prompt) in enumerate(selected)]
-        profile[str(key)] = batch_profile(scorer, cases)
+        profile[str(key)] = batch_profile(scorer, cases, batch_sizes)
+        write_json(checkpoint, {**scorer.telemetry(), **identity, "bands": profile})
         print(f"Pilot {model} {precision} <= {key}: {profile[str(key)]['chosen']}", flush=True)
-    write_json(result_path, {**scorer.telemetry(), "bands": profile})
+    write_json(result_path, read_json(checkpoint))
+    checkpoint.unlink()
 
 
 def timing_band(profile, key):

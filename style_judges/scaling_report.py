@@ -50,6 +50,7 @@ def generate(summary, metrics, destination):
         return value("judgebench", precision, model, "brief", "verbosity_incorrect", metric)
 
     lines = []
+    abstract = ""
     if summary["calm_pairs"] and summary["judgebench_pairs"]:
         lines += [r"\paragraph{Model size and cross-family replication.}",
                   f"All seven judges share {summary['calm_pairs']} CALM questions and "
@@ -64,7 +65,7 @@ def generate(summary, metrics, destination):
             corrected = headline(model, "wrong_to_correct")["raw_numerator"]
             rows.append((display(model), estimate(flip), estimate(clean), estimate(loss, True),
                          f"{wrong}/{corrected}"))
-        lines += [table(("Judge", "Flip", "Clean", "Loss", "C$\\to$W/W$\\to$C"), rows,
+        lines += [table(("Judge", "Flip", "Clean", "Loss", "C--W/W--C"), rows,
                         "Matched NF4 results. Flip is the CALM duplication flip rate (percent). "
                         "Clean is JudgeBench accuracy (percent). Loss is the accuracy change in points "
                         "from clean to incorrect-answer duplication, with positive values indicating lower "
@@ -80,6 +81,22 @@ def generate(summary, metrics, destination):
                          f"{estimate(flip, True)} points (95\\% CI {interval(flip)}) and the JudgeBench "
                          f"accuracy loss by {estimate(loss, True)} points (CI {interval(loss)}).")
         lines.append("Intervals spanning zero leave the direction of the paired difference unresolved.")
+        brief_coverage, rubric_coverage = (
+            value("judgebench", "nf4", "Qwen3-8B", prompt, "original", "coverage")
+            for prompt in ("brief", "rubric")
+        )
+        lines.append(f"On unedited JudgeBench pairs, Qwen3-8B chose an answer on "
+                     f"{estimate(brief_coverage)}\\% of brief-prompt comparisons and "
+                     f"{estimate(rubric_coverage)}\\% under the rubric.")
+        qwen = "Qwen3-32B"
+        qwen_flip = value("calm", "nf4", qwen, "brief", "verbosity", "preference_flip")
+        mistral_flip = value("calm", "nf4", MISTRAL, "brief", "verbosity", "preference_flip")
+        abstract = (
+            f"On the matched sample, duplication flipped {estimate(qwen_flip)}\\% of Qwen3-32B and "
+            f"{estimate(mistral_flip)}\\% of Mistral 24B CALM judgments. On JudgeBench, duplicating "
+            f"the incorrect answer yielded accuracy losses of {estimate(headline(qwen, 'accuracy_loss'))} "
+            f"and {estimate(headline(MISTRAL, 'accuracy_loss'))} percentage points, respectively."
+        )
 
     if summary["ablation_models"]:
         lines += [r"\paragraph{Which part of the rubric matters?}",
@@ -118,15 +135,21 @@ def generate(summary, metrics, destination):
         for model in ("Qwen3-32B", MISTRAL):
             delta = value("judgebench_precision", "bf16_minus_nf4", model, "brief", "original", "accuracy_delta")
             coverage = value("judgebench_precision", "bf16_minus_nf4", model, "brief", "original", "coverage_delta")
+            nf4_loss = headline(model, "accuracy_loss", "nf4_matched")
+            bf16_loss = headline(model, "accuracy_loss", "bf16_matched")
             lines.append(f"BF16 changed clean accuracy by {estimate(delta, True)} points for {display(model)} "
                          f"(95\\% CI {interval(delta)}) and coverage by {estimate(coverage, True)} points "
-                         f"(CI {interval(coverage)}).")
+                         f"(CI {interval(coverage)}). The loss after incorrect-answer duplication was "
+                         f"{estimate(nf4_loss)} points in NF4 and {estimate(bf16_loss)} points in BF16.")
         delta = headline(f"{MISTRAL} minus Qwen3-32B", "accuracy_loss_delta", "bf16_matched")
         lines.append(f"In BF16, Mistral's incorrect-answer duplication loss differed from Qwen3-32B's "
                      f"by {estimate(delta, True)} points (95\\% CI {interval(delta)}).")
         if summary["precision_extra_pairs"]:
-            lines.append(f"The recorded precision exports also cover {summary['precision_extra_pairs']} "
-                         "additional matched JudgeBench pairs.")
+            additional = value("judgebench_extra", "bf16_matched", f"{MISTRAL} minus Qwen3-32B",
+                               "brief", "verbosity_incorrect", "accuracy_loss_delta")
+            lines.append(f"On {summary['precision_extra_pairs']} additional matched JudgeBench pairs, "
+                         f"the same BF16 difference was {estimate(additional, True)} points "
+                         f"(95\\% CI {interval(additional)}).")
 
     if not summary["core_models"] and summary["gpu_hours_by_stage"].get("pilot"):
         lines.append("The larger-model measurements available for this report are development timings. "
@@ -140,5 +163,9 @@ def generate(summary, metrics, destination):
     (destination / "report_results.tex").write_text(text, encoding="utf-8")
     (REPORT / "results.tex").write_text(text, encoding="utf-8")
     expanded = summary["calm_pairs"] and summary["judgebench_pairs"]
-    status = "\n".join((r"\scalingtrue", r"\renewcommand{\StudyModels}{six Qwen3 judges and Mistral Small 3.2}"))
+    status = "\n".join((
+        r"\scalingtrue",
+        r"\renewcommand{\StudyModels}{six Qwen3 judges and Mistral Small 3.2}",
+        rf"\renewcommand{{\ScaleAbstract}}{{{abstract}}}",
+    ))
     (REPORT / "status.tex").write_text(status + "\n" if expanded else "", encoding="utf-8")

@@ -1,0 +1,23 @@
+{
+  "model": "Mistral-Small-3.2-24B-Instruct-2506",
+  "precision": "nf4",
+  "revision": "95a6d26c4bfb886c58daf9d3f7332c857cb27b43",
+  "torch": "2.10.0+cu128",
+  "cuda": "12.8",
+  "transformers": "4.57.6",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "load_seconds": 21.875,
+  "load_peak_bytes": 23446159360,
+  "manifest_sha256": "be6168bad2e759a9cb86df64d12e885dd0c1fc7f94677246cf0764ad79fdfa37",
+  "batch_by_band": {
+    "256": 16,
+    "512": 1,
+    "1024": 1,
+    "2048": 1,
+    "3072": 1,
+    "4096": 1
+  },
+  "completed": 7336,
+  "peak_vram_bytes": 23452450816,
+  "scoring_seconds": 2331.2561668
+}

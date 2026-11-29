@@ -16,7 +16,7 @@ from style_judges.extension_analysis import (
 from style_judges.extension_data import GOLD_ARMS
 from style_judges.inference import open_results, row_key, rows_for, verdict_logits
 from style_judges.protocol import LABELS, ORDERS, PROMPTS, RESULTS, STYLES, read_json, verdict_identity, write_json
-from style_judges.scaling import CAP, historical_seconds, load_stage
+from style_judges.scaling import CAP, CORE_STAGES, historical_seconds, load_stage
 from style_judges.scaling_data import ABLATION_ARMS, ABLATION_PROMPTS, case_id, job_keys, load_inputs
 from style_judges.scaling_sources import CHECKPOINTS, LARGE, MISTRAL, REVISIONS
 from style_judges.sources import MODELS
@@ -194,7 +194,7 @@ def rubric_analysis(rows, ablation, nf4):
 
 
 def export_raw(root, signature, heldout, ablation):
-    stages = ("core-1", "core-2", "ablation-reference", "ablation", "precision", "precision-extra")
+    stages = (*CORE_STAGES, "ablation-reference", "ablation", "precision", "precision-extra")
     raw = {}
     for stage in stages:
         index = ablation if stage.startswith("ablation") else heldout
@@ -218,8 +218,10 @@ def analyze(root):
     previous = old_records()
     nf4 = defaultdict(dict)
     core = []
-    for stage in ("core-1", "core-2"):
+    for stage in CORE_STAGES:
         matched, records = read_stage(root, signature, stage, heldout)
+        if {row["question_group"] for row in matched} & {row["question_group"] for row in core}:
+            raise ValueError(f"Core stages share a question group at {stage}")
         core.extend(matched)
         for model, items in records.items():
             nf4[model].update(items)

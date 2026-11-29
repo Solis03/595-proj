@@ -8,6 +8,26 @@ These opposing transitions explain why the aggregate accuracy moved
 only half a percentage point. For a system that uses the judge to make
 individual choices, both directions matter.
 
+\ifscaling
+\paragraph{Preference stability and accuracy can diverge.}
+The verdict flip rate falls from Qwen3-8B to 14B and rises again at
+32B. Qwen3-14B recovers nearly as many wrong verdicts as it loses
+correct ones after the incorrect answer is duplicated. Qwen3-32B
+and Mistral both move more often from correct to wrong than in the
+reverse direction. The Mistral comparison shows that a judge can
+frequently retain its preferences on CALM while losing accuracy
+after edits on JudgeBench. Both benchmarks are needed to see these
+patterns.
+
+\paragraph{Rubric wording interacts with the judge.}
+The correctness-priority wording shifts the mirrored duplication
+advantage downward for Qwen3-4B and Mistral, and upward for Qwen3-32B
+when the style instruction is absent. The effect of adding the style
+instruction with correctness priorities in place is uncertain for
+all three judges. This helps explain why the same rubric produced
+different responses to duplicated answers.
+\fi
+
 \paragraph{The rubric changes which side benefits.}
 With ordered scoring, the 4B rubric reduces accuracy by 9.0 points
 when the correct answer is duplicated and raises it by 4.5 points

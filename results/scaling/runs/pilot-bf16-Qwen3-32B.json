@@ -1,0 +1,140 @@
+{
+  "model": "Qwen3-32B",
+  "precision": "bf16",
+  "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+  "torch": "2.10.0+cu128",
+  "cuda": "12.8",
+  "transformers": "4.57.6",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "load_seconds": 36.375,
+  "load_peak_bytes": 65525514240,
+  "input_manifest": "09e50477826b1b000e571909d8e4c2474560cf4b8c2e04ac65a89b0949d334f3",
+  "bands": {
+    "256": {
+      "chosen": {
+        "batch": 1,
+        "seconds": 0.11487147500000461,
+        "p90": 0.11632591000000048,
+        "parity": true,
+        "peak_bytes": 65634566144,
+        "headroom_bytes": 35047604224
+      },
+      "trials": [
+        {
+          "batch": 1,
+          "seconds": 0.11487147500000461,
+          "p90": 0.11632591000000048,
+          "parity": true,
+          "peak_bytes": 65634566144,
+          "headroom_bytes": 35047604224
+        }
+      ],
+      "sample_size": 8
+    },
+    "512": {
+      "chosen": {
+        "batch": 1,
+        "seconds": 0.17887460000000388,
+        "p90": 0.19397921000000623,
+        "parity": true,
+        "peak_bytes": 65722646528,
+        "headroom_bytes": 34959523840
+      },
+      "trials": [
+        {
+          "batch": 1,
+          "seconds": 0.17887460000000388,
+          "p90": 0.19397921000000623,
+          "parity": true,
+          "peak_bytes": 65722646528,
+          "headroom_bytes": 34959523840
+        }
+      ],
+      "sample_size": 8
+    },
+    "1024": {
+      "chosen": {
+        "batch": 1,
+        "seconds": 0.3096622124999975,
+        "p90": 0.35955619000000355,
+        "parity": true,
+        "peak_bytes": 65850572800,
+        "headroom_bytes": 34831597568
+      },
+      "trials": [
+        {
+          "batch": 1,
+          "seconds": 0.3096622124999975,
+          "p90": 0.35955619000000355,
+          "parity": true,
+          "peak_bytes": 65850572800,
+          "headroom_bytes": 34831597568
+        }
+      ],
+      "sample_size": 8
+    },
+    "2048": {
+      "chosen": {
+        "batch": 1,
+        "seconds": 0.5717038249999966,
+        "p90": 0.6996894900000058,
+        "parity": true,
+        "peak_bytes": 66137882624,
+        "headroom_bytes": 34544287744
+      },
+      "trials": [
+        {
+          "batch": 1,
+          "seconds": 0.5717038249999966,
+          "p90": 0.6996894900000058,
+          "parity": true,
+          "peak_bytes": 66137882624,
+          "headroom_bytes": 34544287744
+        }
+      ],
+      "sample_size": 8
+    },
+    "3072": {
+      "chosen": {
+        "batch": 1,
+        "seconds": 0.940597750000002,
+        "p90": 1.1323077399999988,
+        "parity": true,
+        "peak_bytes": 66437775360,
+        "headroom_bytes": 34244395008
+      },
+      "trials": [
+        {
+          "batch": 1,
+          "seconds": 0.940597750000002,
+          "p90": 1.1323077399999988,
+          "parity": true,
+          "peak_bytes": 66437775360,
+          "headroom_bytes": 34244395008
+        }
+      ],
+      "sample_size": 8
+    },
+    "4096": {
+      "chosen": {
+        "batch": 1,
+        "seconds": 1.3357935499999947,
+        "p90": 1.5599353699999767,
+        "parity": true,
+        "peak_bytes": 66681044992,
+        "headroom_bytes": 34001125376
+      },
+      "trials": [
+        {
+          "batch": 1,
+          "seconds": 1.3357935499999947,
+          "p90": 1.5599353699999767,
+          "parity": true,
+          "peak_bytes": 66681044992,
+          "headroom_bytes": 34001125376
+        }
+      ],
+      "sample_size": 8
+    }
+  }
+}

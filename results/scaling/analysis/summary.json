@@ -18,30 +18,51 @@
   },
   "common_excluded_groups": [],
   "ablation_excluded_groups": [],
-  "calm_pairs": 0,
-  "judgebench_pairs": 0,
-  "judgebench_groups": 0,
-  "core_models": [],
-  "precision_pairs": 0,
-  "precision_extra_pairs": 0,
-  "precision_models": [],
+  "calm_pairs": 323,
+  "judgebench_pairs": 462,
+  "judgebench_groups": 390,
+  "core_models": [
+    "Qwen3-8B",
+    "Qwen3-14B",
+    "Qwen3-32B",
+    "Mistral-Small-3.2-24B-Instruct-2506",
+    "Qwen3-0.6B",
+    "Qwen3-1.7B",
+    "Qwen3-4B"
+  ],
+  "precision_pairs": 90,
+  "precision_extra_pairs": 102,
+  "precision_models": [
+    "Qwen3-32B",
+    "Mistral-Small-3.2-24B-Instruct-2506"
+  ],
   "ablation_pairs": 140,
   "ablation_groups": 120,
   "ablation_models": [
-    "Qwen3-4B"
+    "Qwen3-4B",
+    "Qwen3-32B",
+    "Mistral-Small-3.2-24B-Instruct-2506"
   ],
   "raw_counts": {
-    "core-1": 0,
-    "core-2": 0,
+    "core-1": 29152,
+    "core-2": 29344,
+    "core-3": 22912,
     "ablation-reference": 2520,
-    "ablation": 0,
-    "precision": 0,
-    "precision-extra": 0
+    "ablation": 7560,
+    "precision": 5760,
+    "precision-extra": 6528
   },
-  "total_gpu_hours": 2.147217777777825,
+  "total_gpu_hours": 11.607500000000046,
   "gpu_hours_by_stage": {
     "pilot": 0.5972225000000455,
-    "ablation-reference": 0.08776916666667806
+    "ablation-reference": 0.08776916666667806,
+    "pilot-recovery": 0.02736972222222222,
+    "core-1": 2.430303888888889,
+    "core-2": 2.3403472222222215,
+    "core-3": 2.284848055555555,
+    "ablation": 0.7826780555555564,
+    "precision": 0.7656119444444438,
+    "precision-extra": 0.8291233333333325
   },
   "gpu_hour_cap": 12.0
 }

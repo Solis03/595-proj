@@ -1,13 +1,14 @@
 """Run the seven-checkpoint study under a cumulative 12 GPU-hour cap."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing
 from datetime import datetime, timezone
 import os
 from pathlib import Path
 import subprocess
+from statistics import fmean
 import sys
 import threading
 import time
@@ -16,7 +17,7 @@ from style_judges.extension import EXTENSION_RESULTS, charged, original_seconds
 from style_judges.extension_data import digest
 from style_judges.inference import exclusive_supervisor, open_results, row_key, rows_for
 from style_judges.protocol import RESULTS, read_json, write_json
-from style_judges.scaling_data import PROFILES, ROOT, freeze, groups, job_keys, load_inputs, panel, prepare
+from style_judges.scaling_data import PROFILES, ROOT, band, freeze, groups, job_keys, load_inputs, panel, prepare
 from style_judges.scaling_sources import ABLATION_MODELS, CHECKPOINTS, LARGE, fetch
 from style_judges.scaling_worker import bucket_jobs, pilot, run_cases, timing_band
 from style_judges.sources import ROOT as REPOSITORY, ASSETS
@@ -24,11 +25,13 @@ from style_judges.sources import ROOT as REPOSITORY, ASSETS
 
 CAP = 12 * 3600
 PILOT = .6 * 3600
+PILOT_RECOVERY = 6 * 60
 CORE = 6.5 * 3600
 PRECISION = 1.25 * 3600
 ABLATION = 3600
 STOP_BUFFER = 10
 CORE_CONFIGS = tuple((name, "nf4") for name in CHECKPOINTS)
+CORE_STAGES = ("core-1", "core-2", "core-3")
 LARGE_CONFIGS = tuple((name, "bf16") for name in LARGE)
 ABLATION_CONFIGS = tuple((name, "nf4") for name in ABLATION_MODELS)
 
@@ -136,13 +139,22 @@ def run_pilots(root, budget, ready_only=False):
                     continue
                 raise FileNotFoundError(f"Complete the pinned snapshot download for {model}")
             remaining = PILOT - charged(budget.entries, "pilot")
-            budget.launch("pilot", model, precision, remaining)
+            interrupted = any(
+                entry["split"] in ("pilot", "pilot-recovery") and entry["status"] in ("timeout", "interrupted")
+                and (entry["model"], entry["precision"]) == (model, precision)
+                for entry in budget.entries
+            )
+            if interrupted or remaining <= STOP_BUFFER + 2:
+                recovery = PILOT_RECOVERY - charged(budget.entries, "pilot-recovery")
+                budget.launch("pilot-recovery", model, precision, recovery)
+            else:
+                budget.launch("pilot", model, precision, remaining)
     return {(model, precision): read_json(profile_path(root, model, precision))
             for model, precision in PROFILES if profile_path(root, model, precision).is_file()}
 
 
 class Forecast:
-    def __init__(self, rows, profiles, configs, ablation=False):
+    def __init__(self, rows, profiles, configs, ablation=False, observed=None):
         self.costs = Counter()
         self.load = sum(profiles[config]["load_seconds"] + 12 for config in configs)
         for model, precision in configs:
@@ -150,11 +162,29 @@ class Forecast:
             for bound, jobs in bucket_jobs(rows, model, ablation).items():
                 trial = timing_band(profile, bound)
                 seconds = max(trial["seconds"], trial["p90"] / trial["batch"]) * 1.2 + .004
+                if observed and (model, bound) in observed:
+                    seconds = observed[model, bound] * 1.15 + .004
                 for _, pair, *_ in jobs:
                     self.costs[pair] += seconds
 
     def predict(self, rows, blocks=1):
         return blocks * self.load + sum(self.costs[row["pair_id"]] for row in rows)
+
+
+def measured_core_timings(root, signature):
+    samples = defaultdict(list)
+    with closing(open_results(root)) as db:
+        for stage in CORE_STAGES[:2]:
+            if not (root / "runs" / f"{stage}.json").is_file():
+                continue
+            spec = load_stage(root, stage, signature)
+            for item in db.execute(
+                "SELECT model, input_tokens, latency_ms FROM judgments "
+                "WHERE split = ? AND precision = 'nf4' AND manifest_hash = ?",
+                (stage, spec["sha256"]),
+            ):
+                samples[item["model"], band(item["input_tokens"])].append(item["latency_ms"] / 1000)
+    return {key: fmean(values) for key, values in samples.items() if len(values) >= 20}
 
 
 def keep_groups(rows, selected):
@@ -307,8 +337,7 @@ def run(root, ready_only=False):
         print(f"Frozen NF4 matrix: {dict(Counter(row['cohort'] for row in core))}, "
               f"{planned.predict(core, 2) / 3600:.2f} forecast GPU-hours", flush=True)
         matched = []
-        for index, block in enumerate(split_core(core), 1):
-            stage = f"core-{index}"
+        for stage, block in zip(CORE_STAGES, split_core(core)):
             if block and run_stage(root, budget, stage, block, CORE_CONFIGS, signature,
                                    budget.left - PRECISION - rubric_reserve + charged(budget.entries, stage)):
                 matched += block
@@ -316,6 +345,24 @@ def run(root, ready_only=False):
                 break
         if not matched:
             return
+
+        if len(matched) == len(core):
+            matched_groups = {row["question_group"] for row in matched}
+            remaining = [row for row in data["heldout"] if row["question_group"] not in matched_groups]
+            additional_cost = Forecast(remaining, profiles, CORE_CONFIGS,
+                                       observed=measured_core_timings(root, signature))
+            stage = CORE_STAGES[2]
+            available = budget.left - PRECISION - rubric_reserve
+            additional = frozen_selection(root, stage, remaining, signature, lambda: fitting_prefix(
+                remaining, groups(remaining, "scaling-core-remaining"),
+                lambda subset: additional_cost.predict(subset) <= available - STOP_BUFFER,
+            ))
+            if additional:
+                print(f"Additional matched NF4 matrix: {dict(Counter(row['cohort'] for row in additional))}, "
+                      f"{additional_cost.predict(additional) / 3600:.2f} forecast GPU-hours", flush=True)
+                if run_stage(root, budget, stage, additional, CORE_CONFIGS, signature,
+                             available + charged(budget.entries, stage)):
+                    matched += additional
 
         candidates = panel(data, matched)
         rubric_forecast = Forecast(candidates, profiles, ABLATION_CONFIGS, ablation=True)
@@ -354,9 +401,10 @@ def worker(args):
     timeout.start()
     try:
         signature, data = load_inputs(args.output)
-        if args.stage == "pilot":
+        if args.stage in ("pilot", "pilot-recovery"):
             pilot(args.output, args.model, args.precision, data,
-                  profile_path(args.output, args.model, args.precision))
+                  profile_path(args.output, args.model, args.precision), signature,
+                  recovery=args.stage == "pilot-recovery")
         else:
             spec = load_stage(args.output, args.stage, signature)
             if [args.model, args.precision] not in spec["configs"]:

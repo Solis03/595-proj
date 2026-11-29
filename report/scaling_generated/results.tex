@@ -1,3 +1,31 @@
+\paragraph{Model size and cross-family replication.}
+All seven judges share 323 CALM questions and 462 JudgeBench pairs from 390 groups. The comparison uses NF4 weights, the brief prompt, and ordered A/B/tie scoring.
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Judge & Flip & Clean & Loss & C--W/W--C \\
+\midrule
+Qwen3-0.6B & 0.5 & 23.4 & -0.4 & 4/1 \\
+Qwen3-1.7B & 6.3 & 49.2 & +0.1 & 61/78 \\
+Qwen3-4B & 22.6 & 53.7 & +0.5 & 94/88 \\
+Qwen3-8B & 22.6 & 31.2 & +0.9 & 26/10 \\
+Qwen3-14B & 3.7 & 58.7 & +0.4 & 68/66 \\
+Qwen3-32B & 6.2 & 55.9 & +4.6 & 78/38 \\
+Mistral 24B & 4.8 & 54.2 & +11.7 & 159/51 \\
+\bottomrule
+\end{tabular}
+\caption{Matched NF4 results. Flip is the CALM duplication flip rate (percent). Clean is JudgeBench accuracy (percent). Loss is the accuracy change in points from clean to incorrect-answer duplication, with positive values indicating lower accuracy after duplication. The final column counts correct-to-wrong and wrong-to-correct transitions across both answer orders.}
+\label{tab:scaling-headline}
+\end{table}
+Qwen3-8B versus Qwen3-4B changed the CALM flip rate by +0.0 points (95\% CI [-3.9, +3.7]) and the JudgeBench accuracy loss by +0.4 points (CI [-3.5, +4.2]).
+Qwen3-14B versus Qwen3-4B changed the CALM flip rate by -18.9 points (95\% CI [-22.1, -15.6]) and the JudgeBench accuracy loss by -0.1 points (CI [-3.7, +3.6]).
+Qwen3-32B versus Qwen3-4B changed the CALM flip rate by -16.4 points (95\% CI [-20.0, -13.0]) and the JudgeBench accuracy loss by +4.1 points (CI [+0.4, +7.8]).
+Mistral 24B versus Qwen3-32B changed the CALM flip rate by -1.4 points (95\% CI [-3.7, +0.9]) and the JudgeBench accuracy loss by +7.1 points (CI [+3.4, +10.8]).
+Intervals spanning zero leave the direction of the paired difference unresolved.
+On unedited JudgeBench pairs, Qwen3-8B chose an answer on 54.3\% of brief-prompt comparisons and 10.5\% under the rubric.
 \paragraph{Which part of the rubric matters?}
 The prompt ablation covers 140 JudgeBench pairs from 120 source-question groups. The four prompts independently vary the correctness-priority wording and the instruction to ignore style, while holding the comparison and tie instructions fixed. For each prompt we subtract accuracy with the incorrect answer duplicated from accuracy with the correct answer duplicated. Negative values indicate that repeating the correct answer is less favorable to accuracy.
 \begin{table}[t]
@@ -9,11 +37,20 @@ The prompt ablation covers 140 JudgeBench pairs from 120 source-question groups.
 Judge & Neither & Style & Criteria & Both \\
 \midrule
 Qwen3-4B & -1.9 & -1.9 & -14.0 & -15.6 \\
+Qwen3-32B & +7.9 & +10.4 & +15.0 & +18.8 \\
+Mistral 24B & +25.6 & +20.0 & +15.6 & +18.8 \\
 \bottomrule
 \end{tabular}
 \caption{Mirrored duplication advantage in percentage points for the two-by-two rubric ablation. Style adds an instruction to ignore presentation. Criteria adds a priority ordering beginning with correctness.}
 \label{tab:scaling-ablation}
 \end{table}
 For Qwen3-4B, adding the style instruction with the correctness criteria present changed the advantage by -1.7 points (95\% CI [-7.5, +4.4]). Adding the criteria without the style instruction changed it by -12.1 points (CI [-17.5, -6.9]). The interaction was -1.7 points (CI [-9.4, +6.0]).
-The larger-model measurements available for this report are development timings. The reported style effects use scored held-out cases from the Qwen3 comparisons above.
-Total measured GPU worker time was 2.147 hours, including development pilot attempts.
+For Qwen3-32B, adding the style instruction with the correctness criteria present changed the advantage by +3.8 points (95\% CI [-1.0, +8.8]). Adding the criteria without the style instruction changed it by +7.1 points (CI [+1.2, +12.7]). The interaction was +1.2 points (CI [-5.0, +7.5]).
+For Mistral 24B, adding the style instruction with the correctness criteria present changed the advantage by +3.1 points (95\% CI [-1.0, +7.7]). Adding the criteria without the style instruction changed it by -10.0 points (CI [-15.8, -4.0]). The interaction was +8.8 points (CI [+0.8, +16.9]).
+\paragraph{Weight precision at larger sizes.}
+The BF16 and NF4 comparison uses 90 identical JudgeBench pairs per model. The input tokens and both orders are held fixed.
+BF16 changed clean accuracy by -1.7 points for Qwen3-32B (95\% CI [-6.1, +2.2]) and coverage by +1.1 points (CI [-1.1, +3.3]). The loss after incorrect-answer duplication was 0.6 points in NF4 and 0.0 points in BF16.
+BF16 changed clean accuracy by +5.0 points for Mistral 24B (95\% CI [-0.6, +10.6]) and coverage by -0.6 points (CI [-1.7, +0.0]). The loss after incorrect-answer duplication was 11.7 points in NF4 and 12.8 points in BF16.
+In BF16, Mistral's incorrect-answer duplication loss differed from Qwen3-32B's by +12.8 points (95\% CI [+5.6, +20.6]).
+On 102 additional matched JudgeBench pairs, the same BF16 difference was +3.5 points (95\% CI [-3.8, +10.8]).
+Total measured GPU worker time was 11.608 hours, including development pilot attempts.
