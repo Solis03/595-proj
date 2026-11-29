@@ -62,6 +62,12 @@ Some questions still specify an answer format. For example, a
 reasoning question about cuts through a pentagon requests a bold
 integer, and an edit also introduces bold text elsewhere. The
 exploratory screen checks how these cases affect the aggregate
-comparison. The three judges belong to one model family, and
-all reported effects are conditional on the selected checkpoint,
-prompt, and decoding rule.
+comparison.
+\ifscaling
+The cross-family comparison includes one Mistral checkpoint with its
+own tokenizer and chat template.
+\else
+The measured comparisons cover one model family.
+\fi
+The effects are conditional on the selected checkpoint, prompt, and
+decoding rule.

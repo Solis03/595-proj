@@ -1,0 +1,82 @@
+[
+  {
+    "split": "pilot",
+    "model": "Qwen3-4B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-26T21:46:47.390482+00:00",
+    "elapsed_seconds": 116.48500000010245,
+    "worker_budget_seconds": 2160.0,
+    "worker_pid": 37520
+  },
+  {
+    "split": "ablation-reference",
+    "model": "Qwen3-4B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-26T21:49:52.770952+00:00",
+    "elapsed_seconds": 315.969000000041,
+    "worker_budget_seconds": 3600,
+    "worker_pid": 30972
+  },
+  {
+    "split": "pilot",
+    "model": "Qwen3-8B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-27T00:01:51.994609+00:00",
+    "elapsed_seconds": 155.5,
+    "worker_budget_seconds": 2043.5149999998976,
+    "worker_pid": 10372
+  },
+  {
+    "split": "pilot",
+    "model": "Qwen3-14B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-27T01:35:50.518872+00:00",
+    "elapsed_seconds": 238.625,
+    "worker_budget_seconds": 1888.0149999998976,
+    "worker_pid": 37084
+  },
+  {
+    "split": "pilot",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-27T08:01:31.058778+00:00",
+    "elapsed_seconds": 330.9220000000205,
+    "worker_budget_seconds": 1649.3899999998976,
+    "worker_pid": 14404
+  },
+  {
+    "split": "pilot",
+    "model": "Mistral-Small-3.2-24B-Instruct-2506",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-11-27T08:07:01.975961+00:00",
+    "elapsed_seconds": 304.7970000000205,
+    "worker_budget_seconds": 1318.467999999877,
+    "worker_pid": 28640
+  },
+  {
+    "split": "pilot",
+    "model": "Qwen3-32B",
+    "precision": "nf4",
+    "status": "complete",
+    "started_utc": "2026-11-27T08:19:36.393403+00:00",
+    "elapsed_seconds": 519.875,
+    "worker_budget_seconds": 1013.6709999998566,
+    "worker_pid": 25372
+  },
+  {
+    "split": "pilot",
+    "model": "Qwen3-32B",
+    "precision": "bf16",
+    "status": "timeout",
+    "started_utc": "2026-11-27T08:28:16.270290+00:00",
+    "elapsed_seconds": 483.7970000000205,
+    "worker_budget_seconds": 493.7959999998566,
+    "worker_pid": 2220
+  }
+]

@@ -3,28 +3,38 @@
 \usepackage[T1]{fontenc}
 \usepackage{times,latexsym,graphicx,booktabs,amsmath,microtype}
 
-\title{When Style Changes Correctness in Small LLM Judges}
+\title{When Style Changes Correctness in LLM Judges}
 \author{[Author 1] \quad [Author 2] \quad [Author 3] \quad [Author 4] \\
         {[Affiliations]} \\
         Team ID [Team ID]}
 
 \input{extension_generated/facts}
+\newif\ifscaling
+\newcommand{\StudyModels}{three Qwen3 judges}
+\IfFileExists{scaling_generated/status.tex}{\input{scaling_generated/status}}{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
 \input{extension_generated/abstract}
+\ifscaling
+We compare the duplication effects across model sizes and a second model family,
+and use a factorial comparison to test which wording contributes to the rubric's response.
+\fi
 \end{abstract}
 
 \section{Introduction}
-Small language models offer a fast way to judge candidate answers. When
+Language models can judge the relative quality of candidate answers. When
 the phrasing or structure of an answer changes, the judge may favor a
 different candidate even when the answers make the same claims as before.
 Such a flip can introduce an error, correct an earlier error, or produce
-a tie. We ask how frequently small Qwen3 judges change their verdicts,
+a tie. We ask how frequently judges change their verdicts,
 how those changes affect correctness, and how the judging prompt and
 decoding rule influence both outcomes.
+\ifscaling
+We compare six Qwen3 sizes and check the findings with Mistral Small 3.2.
+\fi
 
 We study the same presentation edits on \CalmPairs{} CALM questions
 and \GoldPairs{} labeled JudgeBench answer pairs. CALM measures how
@@ -86,13 +96,25 @@ and both orders, with 2,048 tokens for CALM and 4,096 for JudgeBench.
 \paragraph{Judges and decoding.}
 We evaluate Qwen3-0.6B, 1.7B, and 4B \citep{yang2025qwen3} on an RTX
 PRO 6000 Blackwell with four-bit NF4 weights and BF16 computation.
-Inference uses batch size one, deterministic one-token scoring,
+The three smallest checkpoints use batch size one. We use deterministic one-token scoring
 and the non-thinking chat template. The brief prompt asks for the
 answer with better content quality. The rubric prioritizes factual
 or mathematical correctness, completeness, and relevance, and
 asks the judge to ignore presentation cues. The judge receives the
 question and the two ordered candidate answers. Correctness labels
 are used in evaluation after predictions are recorded.
+
+\ifscaling
+We also evaluate Qwen3-8B, 14B, 32B, and Mistral Small 3.2 24B
+Instruct. Mistral receives the same judge instructions and answer text
+through its native chat template. Both families use distinct single-token
+verdict continuations. We select batches by token length using development
+examples, require ordered and forced verdict parity with batch size one
+on those examples, and reserve at least 8 GiB of GPU memory at peak.
+We compare BF16 and NF4 on matched JudgeBench cases for Qwen3-32B and
+Mistral. The cross-family comparison uses each model's own tokenizer and
+chat template.
+\fi
 
 We compare four decoding rules. Ordered A/B/tie evaluates each
 presentation using the largest allowed-token logit. Pooled A/B/tie
@@ -120,6 +142,7 @@ conditions within each dataset.
 
 \section{Results}
 \input{extension_generated/results}
+\IfFileExists{scaling_generated/results.tex}{\input{scaling_generated/results}}{}
 
 \section{Discussion}
 \input{extension_discussion}

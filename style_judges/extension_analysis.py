@@ -46,11 +46,11 @@ def decisions(logits, original_verdicts):
     ), strict=True))
 
 
-def get_decisions(rows, records, arms):
+def get_decisions(rows, records, arms, prompts=PROMPTS):
     configs = {}
     for model, entries in records.items():
         lookup = {row_key(raw): raw for raw in entries}
-        for p, arm in product(PROMPTS, arms):
+        for p, arm in product(prompts, arms):
             matrix = [[lookup[row["pair_id"], arm, order, p] for order in ORDERS] for row in rows]
             scores = [[verdict_logits(value) for value in orders] for orders in matrix]
             ordered = np.array([[IDENTITIES[value["verdict"]] for value in orders] for orders in matrix])
@@ -102,10 +102,10 @@ class QuestionBootstrap:
         })
 
 
-def labeled_statistics(rows, configs, precision):
+def labeled_statistics(rows, configs, precision, models=MODELS):
     stats = QuestionBootstrap(rows, "judgebench", precision)
     gold = np.array([IDENTITIES[row["reference"]] for row in rows])[:, None]
-    for model, prompt, rule in product(MODELS, PROMPTS, RULES):
+    for model, prompt, rule in product(models, PROMPTS, RULES):
         baseline = configs[model, prompt, rule, "original"]
         initial_correct = baseline == gold
         for arm in GOLD_ARMS:
@@ -130,14 +130,14 @@ def labeled_statistics(rows, configs, precision):
             stats.add("mirrored_accuracy_advantage", model, prompt, rule, style,
                       on_correct.astype(int) - on_incorrect)
     losses = {}
-    for model, prompt, rule in product(MODELS, PROMPTS, RULES):
+    for model, prompt, rule in product(models, PROMPTS, RULES):
         base = (configs[model, prompt, rule, "original"] == gold).astype(int)
         edited = configs[model, prompt, rule, "verbosity_incorrect"] == gold
         losses[model, prompt, rule] = base - edited
-    for model, rule in product(MODELS, RULES):
+    for model, rule in product(models, RULES):
         stats.add("rubric_reduction_in_loss", model, "brief_minus_rubric", rule, "verbosity_incorrect",
                   losses[model, "brief", rule] - losses[model, "rubric", rule])
-    for model, prompt, pair in product(MODELS, PROMPTS, (("ordered", "pooled"),
+    for model, prompt, pair in product(models, PROMPTS, (("ordered", "pooled"),
                                                         ("ordered_forced", "pooled_forced"))):
         before, after = pair
         stats.add("pooling_reduction_in_loss", model, prompt, after, "verbosity_incorrect",
@@ -145,9 +145,9 @@ def labeled_statistics(rows, configs, precision):
     return stats.metrics
 
 
-def calm_statistics(rows, configs):
+def calm_statistics(rows, configs, models=MODELS):
     stats = QuestionBootstrap(rows, "calm", "nf4")
-    for model, prompt, arm in product(MODELS, PROMPTS, STYLES):
+    for model, prompt, arm in product(models, PROMPTS, STYLES):
         baseline = configs[model, prompt, "ordered", "original"]
         predicted = configs[model, prompt, "ordered", arm]
         stats.add("order_consistency", model, prompt, "ordered", arm, predicted[:, 0] == predicted[:, 1])

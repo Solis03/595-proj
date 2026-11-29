@@ -1,0 +1,47 @@
+{
+  "input_manifest": "09e50477826b1b000e571909d8e4c2474560cf4b8c2e04ac65a89b0949d334f3",
+  "source_manifests": {
+    "development": "f52fef03744831a562b129570119ab734e76abf4c7a641fc4a10d08b95364691",
+    "heldout": "bbf9222bb767941a763f898b05652aaeb87092ce96f7845202fe66fe5c7b6d53",
+    "pilot": "633ce248657a24f234dec4841d65d03ee39109f8f9dc3eb8bacc7b8e1dfd15a7",
+    "core": "0cf22589c412747018cb6cffbf291ee4f198569dbdb92550f9e6df685a1931dc",
+    "precision": "e2d0cddcd81b3868adfb3e5b631ffc44b8960014f75b317e581c93fb34887132"
+  },
+  "revisions": {
+    "Qwen3-0.6B": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "Qwen3-1.7B": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "Qwen3-4B": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218",
+    "Qwen3-14B": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+    "Qwen3-32B": "9216db5781bf21249d130ec9da846c4624c16137",
+    "Mistral-Small-3.2-24B-Instruct-2506": "95a6d26c4bfb886c58daf9d3f7332c857cb27b43"
+  },
+  "common_excluded_groups": [],
+  "ablation_excluded_groups": [],
+  "calm_pairs": 0,
+  "judgebench_pairs": 0,
+  "judgebench_groups": 0,
+  "core_models": [],
+  "precision_pairs": 0,
+  "precision_extra_pairs": 0,
+  "precision_models": [],
+  "ablation_pairs": 140,
+  "ablation_groups": 120,
+  "ablation_models": [
+    "Qwen3-4B"
+  ],
+  "raw_counts": {
+    "core-1": 0,
+    "core-2": 0,
+    "ablation-reference": 2520,
+    "ablation": 0,
+    "precision": 0,
+    "precision-extra": 0
+  },
+  "total_gpu_hours": 2.147217777777825,
+  "gpu_hours_by_stage": {
+    "pilot": 0.5972225000000455,
+    "ablation-reference": 0.08776916666667806
+  },
+  "gpu_hour_cap": 12.0
+}

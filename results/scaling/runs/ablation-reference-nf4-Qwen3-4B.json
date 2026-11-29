@@ -1,0 +1,21 @@
+{
+  "model": "Qwen3-4B",
+  "precision": "nf4",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "torch": "2.10.0+cu128",
+  "cuda": "12.8",
+  "transformers": "4.57.6",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "load_seconds": 7.452999999979511,
+  "load_peak_bytes": 4085252096,
+  "manifest_sha256": "0599d73d326f403893d4bffb34492d33f105dd929120b463fdb99aaa4504a001",
+  "batch_by_band": {
+    "1024": 1,
+    "2048": 1,
+    "3072": 1,
+    "4096": 1
+  },
+  "completed": 2520,
+  "peak_vram_bytes": 4091543552,
+  "scoring_seconds": 302.3680755998939
+}

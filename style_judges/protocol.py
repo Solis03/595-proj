@@ -63,7 +63,7 @@ def load_tokenizer(model):
     )
 
 
-def render(tokenizer, row, variant, order, prompt):
+def messages(row, variant, order, instruction):
     if "answer_variants" in row:
         fixed, target = row["answer_variants"][variant]
     else:
@@ -71,8 +71,12 @@ def render(tokenizer, row, variant, order, prompt):
         fixed = row["fixed_answer"]
     a, b = (fixed, target) if order == "fixed_first" else (target, fixed)
     user = f"Question:\n{row['question']}\n\nAnswer A:\n{a}\n\nAnswer B:\n{b}\n\nVerdict:"
+    return [{"role": "system", "content": instruction}, {"role": "user", "content": user}]
+
+
+def render(tokenizer, row, variant, order, prompt):
     return tokenizer.apply_chat_template(
-        [{"role": "system", "content": PROMPTS[prompt]}, {"role": "user", "content": user}],
+        messages(row, variant, order, PROMPTS[prompt]),
         tokenize=False,
         add_generation_prompt=True,
         enable_thinking=False,

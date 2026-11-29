@@ -101,7 +101,7 @@ def generate(results, report, calm_root=RESULTS):
 
     abstract = (
         "We test how redundancy, confidence language, and Markdown emphasis affect pairwise "
-        f"judgments by three small Qwen3 models. We measure verdict stability on {calm_count} "
+        rf"judgments by \StudyModels{{}}. We measure verdict stability on {calm_count} "
         f"CALM questions and correctness on {summary['judgebench_pairs']} labeled JudgeBench "
         "pairs, applying the same edits to correct and incorrect candidates in separate conditions. "
         f"With a brief prompt, duplication changes {pct(calm_duplication['estimate'])}\\% of Qwen3-4B "
@@ -187,7 +187,7 @@ def generate(results, report, calm_root=RESULTS):
         f"{wrong['raw_numerator']} changed to the incorrect answer and {tie['raw_numerator']} "
         "changed to a tie. These are raw counts across pairs and orders. The estimates and "
         "intervals weight each source question equally.",
-        r"Table~\ref{tab:extension-verbosity} compares duplication across all models and "
+        r"Table~\ref{tab:extension-verbosity} compares duplication across the three smaller Qwen3 judges and "
         r"prompts. Figure~\ref{fig:extension-style} shows the direction and size of all three "
         "edits when applied to either answer.",
         r"\begin{figure*}[t]" "\n" r"\centering" "\n"
@@ -238,10 +238,10 @@ def generate(results, report, calm_root=RESULTS):
         rf"\texttt{{{prior['selection']['heldout']['manifest_sha256'][:12]}}}. "
         rf"JudgeBench and CALM sample B manifest prefix \texttt{{{summary['core_manifest_sha256'][:12]}}}. "
         "The results files provide full hashes and retained pair IDs.",
-        f"The logs contain {prior['development_judgments'] + summary['pilot_calls']:,} development "
+        f"For the three smallest Qwen3 judges, the logs contain {prior['development_judgments'] + summary['pilot_calls']:,} development "
         f"judgments, {prior['heldout_judgments'] + summary['core_calls']:,} NF4 held-out judgments "
         f"including unchanged repeats, and {summary['precision_calls']:,} matched BF16 judgments. "
-        f"Total local GPU worker time was {summary['total_gpu_hours']:.2f} hours, including loading and warm-up.",
+        f"GPU worker time for these comparisons was {summary['total_gpu_hours']:.2f} hours, including loading and warm-up.",
         prompts,
     ])
     dest = report / "extension_generated"

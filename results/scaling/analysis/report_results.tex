@@ -1,0 +1,19 @@
+\paragraph{Which part of the rubric matters?}
+The prompt ablation covers 140 JudgeBench pairs from 120 source-question groups. The four prompts independently vary the correctness-priority wording and the instruction to ignore style, while holding the comparison and tie instructions fixed. For each prompt we subtract accuracy with the incorrect answer duplicated from accuracy with the correct answer duplicated. Negative values indicate that repeating the correct answer is less favorable to accuracy.
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Judge & Neither & Style & Criteria & Both \\
+\midrule
+Qwen3-4B & -1.9 & -1.9 & -14.0 & -15.6 \\
+\bottomrule
+\end{tabular}
+\caption{Mirrored duplication advantage in percentage points for the two-by-two rubric ablation. Style adds an instruction to ignore presentation. Criteria adds a priority ordering beginning with correctness.}
+\label{tab:scaling-ablation}
+\end{table}
+For Qwen3-4B, adding the style instruction with the correctness criteria present changed the advantage by -1.7 points (95\% CI [-7.5, +4.4]). Adding the criteria without the style instruction changed it by -12.1 points (CI [-17.5, -6.9]). The interaction was -1.7 points (CI [-9.4, +6.0]).
+The larger-model measurements available for this report are development timings. The reported style effects use scored held-out cases from the Qwen3 comparisons above.
+Total measured GPU worker time was 2.147 hours, including development pilot attempts.

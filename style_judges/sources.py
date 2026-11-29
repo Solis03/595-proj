@@ -72,10 +72,9 @@ def fetch_group(entries):
     return paths
 
 
-def fetch_ranges(url, path, digest, size):
+def fetch_ranges(url, path, digest, size, *, workers=12, part_size=32 * 1024**2, unique_urls=False):
     if path.is_file() and path.stat().st_size == size:
         return path
-    part_size = 32 * 1024**2
     parts = path.with_name(path.name + ".ranges")
     parts.mkdir(parents=True, exist_ok=True)
     bounds = [(start, min(size, start + part_size) - 1) for start in range(0, size, part_size)]
@@ -91,7 +90,8 @@ def fetch_ranges(url, path, digest, size):
         for attempt in range(7):
             try:
                 separator = "&" if "?" in url else "?"
-                request_url = url if attempt < 2 else f"{url}{separator}range_start={start}"
+                request_url = (f"{url}{separator}range_start={start}"
+                               if unique_urls or attempt >= 2 else url)
                 req = url_request(request_url)
                 req.add_header("Range", f"bytes={start}-{stop}")
                 with urlopen(req, timeout=45) as response, pending.open("wb") as stream:
@@ -111,7 +111,7 @@ def fetch_ranges(url, path, digest, size):
                 time.sleep(min(8, 2 ** attempt))
 
     pieces = []
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         for count, piece in enumerate(pool.map(download_part, bounds), 1):
             pieces.append(piece)
             if count % 12 == 0 or count == len(bounds):

@@ -1,6 +1,8 @@
-# Style Sensitivity in Small LLM Judges
+# Style Sensitivity in LLM Judges
 
 This CSE 595 project evaluates how redundancy, confidence language, and Markdown emphasis affect pairwise judgments by Qwen3-0.6B, 1.7B, and 4B. CALM measures verdict stability across 323 questions. JudgeBench measures accuracy and error transitions on 462 labeled pairs. The study compares both answer orders, two prompts, and a matched NF4 and BF16 subset.
+
+The model-size evaluator supports Qwen3-8B, 14B, 32B, and Mistral Small 3.2 24B Instruct. The [current result snapshot](results/scaling/analysis/summary.json) contains the completed Qwen3-4B rubric ablation on 140 JudgeBench pairs from 120 question groups, plus development timing profiles for the larger judges.
 
 ## Reproduce on Windows
 
@@ -41,6 +43,21 @@ uv pip install --python $python --no-deps '.\assets\wheels\torch-2.10.0+cu128-cp
 ~~~
 
 The supervisor resumes from saved judgment keys and records GPU worker time. The report generator reads both CALM judgment exports and the JudgeBench results.
+
+## Run the matched model comparison
+
+After preparing the original CALM and JudgeBench manifests, install the native Mistral tokenizer and run the pipeline.
+
+~~~powershell
+uv sync --locked --extra scaling --managed-python --python 3.12
+$env:HF_HOME = Join-Path $PWD '.cache\huggingface'
+$env:TECTONIC_CACHE_DIR = Join-Path $PWD '.cache\tectonic'
+& .\.venv\Scripts\python.exe -m style_judges.scaling pipeline --ranges
+~~~
+
+The pipeline downloads about 160 GB of pinned weights. The range downloader resumes interrupted shards and checks their SHA-256 hashes. Each new model runs a development pilot as soon as its checkpoint is available. The evaluator uses the prior GPU ledger, keeps both answer orders and all edit conditions within each retained group, and stops at 12 cumulative GPU worker hours. Rerunning can reuse completed transfers and judgments when the local checkpoint files and SQLite store are available and the stage has budget remaining.
+
+The Qwen3-32B BF16 pilot reached the pilot deadline. The [GPU ledger](results/scaling/runs/gpu_budget.json) includes this attempt, and the published snapshot records development timings and the 4B ablation. The [scaling results](results/scaling) include the compressed judgment export, the ablation selection, and paired bootstrap estimates. Model weights, reconstructed inputs, and SQLite stores stay local. For a separate run, pass an unused directory such as `--output work/scaling-reproduction`.
 
 ## Results and report
 
