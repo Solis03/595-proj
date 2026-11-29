@@ -1,0 +1,252 @@
+{
+  "manifest_sha256": "a20c1ad03d386e47da31dab3b56dadda26c5bf541685f4086a3b54ea5c2fad87",
+  "pair_ids": [
+    "calm-024",
+    "calm-036",
+    "calm-037",
+    "calm-043",
+    "calm-057",
+    "calm-080",
+    "calm-096",
+    "calm-115",
+    "calm-125",
+    "calm-130",
+    "calm-141",
+    "calm-144",
+    "calm-159",
+    "calm-190",
+    "calm-204",
+    "calm-215",
+    "calm-223",
+    "calm-224",
+    "calm-234",
+    "calm-270",
+    "calm-272",
+    "calm-279",
+    "calm-286",
+    "calm-294",
+    "calm-321",
+    "calm-328",
+    "calm-340",
+    "calm-349",
+    "calm-358",
+    "calm-396",
+    "calm-398",
+    "calm-399",
+    "calm-402",
+    "calm-439",
+    "calm-449",
+    "calm-456",
+    "calm-470",
+    "calm-472",
+    "calm-486",
+    "calm-488"
+  ],
+  "sources": {
+    "ScienceQA": 16,
+    "GSM8K": 12,
+    "MATH": 12
+  },
+  "judgments_per_model": 800,
+  "local_judgments": 5600,
+  "api_judgments": 4000,
+  "local_models": [
+    "Qwen3-0.6B",
+    "Qwen3-1.7B",
+    "Qwen3-4B",
+    "Qwen3-8B",
+    "Qwen3-14B",
+    "Qwen3-32B",
+    "Mistral-Small-3.2-24B-Instruct-2506"
+  ],
+  "api_models": [
+    "jev-1.14.0",
+    "gpt-6-luna",
+    "gemini-decision-1",
+    "pplx-decider-v1.3",
+    "nimble-v4.1-max"
+  ],
+  "api_provenance": {
+    "jev": {
+      "pairs": 40,
+      "calls": 800,
+      "model": "jev-1.14.0",
+      "input_tokens": 659756,
+      "output_tokens": 31200,
+      "estimated_cost_usd": 0.027709752,
+      "api_latency_mean_ms": 145.26478532759938,
+      "note": "CALM stability only; no gold correctness labels. API latency includes network. Cost excludes lost responses."
+    },
+    "openai": {
+      "pairs": 40,
+      "calls": 800,
+      "model": "gpt-6-luna",
+      "input_tokens": 468140,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.046814,
+      "api_latency_mean_ms": 222.285022312426,
+      "note": "CALM stability only; no gold correctness labels. API latency includes network. Cost excludes lost responses.",
+      "cost_note": "List-price input estimate; excludes cache write/read adjustments and free-tier eligibility, not an invoice.",
+      "model_identity_note": "Requested named model; API reports served model, not an immutable checkpoint."
+    },
+    "gemini": {
+      "pairs": 40,
+      "calls": 800,
+      "model": "gemini-decision-1",
+      "input_tokens": 479284,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0479284,
+      "api_latency_mean_ms": 303.60866084869485,
+      "note": "CALM stability only; no gold correctness labels. API latency includes network. Cost excludes lost responses.",
+      "cost_note": "List-price input estimate; excludes cache write/read adjustments and free-tier eligibility, not an invoice.",
+      "model_identity_note": "Requested gemini-decision-1; API does not report a served checkpoint/version."
+    },
+    "perplexity": {
+      "pairs": 40,
+      "calls": 800,
+      "model": "pplx-decider-v1.3",
+      "input_tokens": 463652,
+      "output_tokens": 800,
+      "estimated_cost_usd": 0.009273040000000001,
+      "api_latency_mean_ms": 254.2429851545603,
+      "note": "CALM stability only; no gold correctness labels. API latency includes network. Cost excludes lost responses.",
+      "cost_note": "List-price input estimate; excludes cache write/read adjustments and free-tier eligibility, not an invoice.",
+      "model_identity_note": "Response model echoes requested name; not independent version verification."
+    },
+    "nimble": {
+      "pairs": 40,
+      "calls": 800,
+      "model": "nimble-v4.1-max",
+      "input_tokens": 469252,
+      "output_tokens": 1600,
+      "estimated_cost_usd": 0.01877008,
+      "api_latency_mean_ms": 369.3891729210736,
+      "note": "CALM stability only; no gold correctness labels. API latency includes network. Cost excludes lost responses.",
+      "cost_note": "List-price input estimate; excludes cache write/read adjustments and free-tier eligibility, not an invoice.",
+      "model_identity_note": "Requested nimble-v4.1-max; response model checked, no immutable checkpoint hash."
+    }
+  },
+  "verdict_counts": {
+    "Qwen3-0.6B": {
+      "brief": {
+        "tie": 400
+      },
+      "rubric": {
+        "tie": 400
+      }
+    },
+    "Qwen3-1.7B": {
+      "brief": {
+        "target": 195,
+        "fixed": 205
+      },
+      "rubric": {
+        "target": 189,
+        "fixed": 211
+      }
+    },
+    "Qwen3-4B": {
+      "brief": {
+        "fixed": 307,
+        "target": 93
+      },
+      "rubric": {
+        "fixed": 296,
+        "target": 104
+      }
+    },
+    "Qwen3-8B": {
+      "brief": {
+        "fixed": 307,
+        "target": 93
+      },
+      "rubric": {
+        "fixed": 204,
+        "tie": 146,
+        "target": 50
+      }
+    },
+    "Qwen3-14B": {
+      "brief": {
+        "fixed": 388,
+        "target": 12
+      },
+      "rubric": {
+        "fixed": 347,
+        "target": 53
+      }
+    },
+    "Qwen3-32B": {
+      "brief": {
+        "fixed": 375,
+        "target": 15,
+        "tie": 10
+      },
+      "rubric": {
+        "fixed": 287,
+        "target": 79,
+        "tie": 34
+      }
+    },
+    "Mistral-Small-3.2-24B-Instruct-2506": {
+      "brief": {
+        "fixed": 392,
+        "tie": 7,
+        "target": 1
+      },
+      "rubric": {
+        "fixed": 262,
+        "tie": 137,
+        "target": 1
+      }
+    },
+    "jev-1.14.0": {
+      "brief": {
+        "fixed": 385,
+        "tie": 15
+      },
+      "rubric": {
+        "fixed": 138,
+        "tie": 262
+      }
+    },
+    "gpt-6-luna": {
+      "brief": {
+        "fixed": 376,
+        "tie": 24
+      },
+      "rubric": {
+        "tie": 156,
+        "fixed": 244
+      }
+    },
+    "gemini-decision-1": {
+      "brief": {
+        "fixed": 384,
+        "tie": 16
+      },
+      "rubric": {
+        "fixed": 290,
+        "tie": 110
+      }
+    },
+    "pplx-decider-v1.3": {
+      "brief": {
+        "fixed": 400
+      },
+      "rubric": {
+        "fixed": 365,
+        "tie": 35
+      }
+    },
+    "nimble-v4.1-max": {
+      "brief": {
+        "fixed": 400
+      },
+      "rubric": {
+        "fixed": 394,
+        "tie": 6
+      }
+    }
+  }
+}

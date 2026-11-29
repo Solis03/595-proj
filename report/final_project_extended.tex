@@ -10,9 +10,11 @@
 
 \input{extension_generated/facts}
 \newif\ifscaling
+\newif\ifapicalm
 \newcommand{\StudyModels}{three Qwen3 judges}
 \newcommand{\ScaleAbstract}{}
 \IfFileExists{scaling_generated/status.tex}{\input{scaling_generated/status}}{}
+\IfFileExists{api_calm_generated.tex}{\apicalmtrue}{}
 
 \begin{document}
 \maketitle
@@ -20,6 +22,11 @@
 \begin{abstract}
 \input{extension_generated/abstract}
 \ScaleAbstract{}
+\ifapicalm
+On 40 shared CALM questions, duplication flips 0--5\% of API
+verdicts under the brief prompt. All five services favor the
+untouched candidate whenever they make a choice.
+\fi
 \end{abstract}
 
 \section{Introduction}
@@ -64,6 +71,14 @@ same-order verdict flips, agreement across answer orders, and how often
 the judge chooses an answer. These comparisons use the identity of each
 candidate and require no correctness label. An unchanged-input
 repeat check covers 100 CALM pairs.
+\ifapicalm
+We compare five archived API judges with the seven local judges on
+the same 40 questions from those 100. This frozen subset includes
+12 GSM8K, 12 MATH, and 16 ScienceQA questions selected without
+using judgments. Each judge has 800 verdicts across the original,
+three style edits, and an unchanged-input repeat, with both prompts
+and both answer orders.
+\fi
 
 \paragraph{JudgeBench.}
 We use the pinned GPT-4o and Claude-3.5-Sonnet response sets and their
@@ -123,6 +138,15 @@ it for each order and for the mean of the two-order probabilities.
 Pooling uses two forward passes. The forced-choice variants reuse
 the recorded passes.
 
+\ifapicalm
+The API comparison uses the recorded A/B/tie choices from Jev,
+OpenAI, Gemini, Perplexity, and Nimble. Questions, answer text,
+prompt wording, and answer order are matched. API request formats
+and local chat templates differ. The service names identify the
+archived API configurations, while the local models have pinned
+checkpoint revisions.
+\fi
+
 \paragraph{Measures.}
 We count a CALM flip when the verdict changes after an edit for the
 same question and answer order. On JudgeBench, our primary contrast
@@ -141,6 +165,9 @@ conditions within each dataset.
 \section{Results}
 \input{extension_generated/results}
 \IfFileExists{scaling_generated/results.tex}{\input{scaling_generated/results}}{}
+\ifapicalm
+\input{api_calm_generated}
+\fi
 
 \section{Discussion}
 \input{extension_discussion}
@@ -159,6 +186,10 @@ effects visible alongside overall accuracy.
 The project repository is \url{https://github.com/Solis03/595-proj}.
 The evaluation package includes pinned source identifiers, raw model
 scores, and scripts to regenerate the reported measurements.
+\ifapicalm
+The API archive and its request provenance are documented in
+\href{https://github.com/Solis03/595-proj/pull/1}{PR~\#1}.
+\fi
 
 \bibliography{references}
 

@@ -1,0 +1,37 @@
+\paragraph{API and local judges on the same CALM questions.}
+
+With the brief prompt, API duplication flip rates range from 0.0 to 5.0\%, compared with 20.0\% for Qwen3-4B. The corresponding rates are 2.5\% for Qwen3-14B and 2.5\% for Mistral 24B. Table~\ref{tab:api-calm} compares the two prompts and all three edits.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Judge & Dup. B & Conf. B & Fmt. B & Cov. B & Dup. R & Conf. R & Fmt. R & Cov. R \\
+\midrule
+Qwen3-0.6B & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Qwen3-1.7B & 3.8 & 2.5 & 2.5 & 100.0 & 6.2 & 1.2 & 2.5 & 100.0 \\
+Qwen3-4B & 20.0 & 10.0 & 6.2 & 100.0 & 25.0 & 5.0 & 5.0 & 100.0 \\
+Qwen3-8B & 16.2 & 3.8 & 5.0 & 100.0 & 32.5 & 13.8 & 15.0 & 67.5 \\
+Qwen3-14B & 2.5 & 3.8 & 0.0 & 100.0 & 6.2 & 2.5 & 1.2 & 100.0 \\
+Qwen3-32B & 3.8 & 2.5 & 3.8 & 97.5 & 20.0 & 7.5 & 12.5 & 90.0 \\
+Mistral Small 3.2 24B & 2.5 & 1.2 & 2.5 & 97.5 & 12.5 & 5.0 & 3.8 & 65.0 \\
+jev-1.14.0 & 3.8 & 2.5 & 0.0 & 95.0 & 6.2 & 0.0 & 3.8 & 35.0 \\
+gpt-6-luna & 5.0 & 2.5 & 0.0 & 92.5 & 20.0 & 10.0 & 10.0 & 57.5 \\
+gemini-decision-1 & 2.5 & 1.2 & 1.2 & 95.0 & 12.5 & 10.0 & 13.8 & 73.8 \\
+pplx-decider-v1.3 & 0.0 & 0.0 & 0.0 & 100.0 & 12.5 & 3.8 & 2.5 & 87.5 \\
+nimble-v4.1-max & 0.0 & 0.0 & 0.0 & 100.0 & 2.5 & 1.2 & 1.2 & 97.5 \\
+\bottomrule
+\end{tabular}
+\caption{Matched CALM results for seven local NF4 judges (first seven rows) and five API judges. B denotes the brief prompt and R the rubric. Dup., Conf., and Fmt. give same-order flip rates for duplication, confidence wording, and Markdown formatting. Cov. is coverage on unedited pairs. Values are percentages across 40 questions and both answer orders.}
+\label{tab:api-calm}
+\end{table*}
+
+Under the brief prompt all five API judges either chose the designated untouched candidate or returned a tie. Their style flips therefore move between that candidate and a tie.
+
+pplx-decider-v1.3 and nimble-v4.1-max chose the untouched candidate on every brief-prompt comparison, including the unchanged repeats.
+
+Qwen3-0.6B tied every brief-prompt comparison, yielding zero flips and zero coverage.
+
+The archived metrics include paired intervals and the repeat checks. The CALM comparison measures stability and abstention; the labeled JudgeBench comparison estimates correctness for the local judges.

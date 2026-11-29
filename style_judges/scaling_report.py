@@ -53,7 +53,7 @@ def generate(summary, metrics, destination):
     abstract = ""
     if summary["calm_pairs"] and summary["judgebench_pairs"]:
         lines += [r"\paragraph{Model size and cross-family replication.}",
-                  f"All seven judges share {summary['calm_pairs']} CALM questions and "
+                  f"All seven local judges share {summary['calm_pairs']} CALM questions and "
                   f"{summary['judgebench_pairs']} JudgeBench pairs from {summary['judgebench_groups']} groups. "
                   "The comparison uses NF4 weights, the brief prompt, and ordered A/B/tie scoring."]
         rows = []

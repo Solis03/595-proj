@@ -197,6 +197,16 @@ def run(root=ROOT, model=MODEL, max_calls=1, key_env=KEY_ENV, backend=None):
     return {'new_calls': called, 'saved': total, 'expected': len(list(jobs(manifest, model, backend)))}
 
 
+def calm_pair_metrics(arrays):
+    for variant, decisions in arrays.items():
+        values = {'tie_rate': (decisions == 'tie').mean(axis=1),
+                  'order_consistency': (decisions[:, 0] == decisions[:, 1]).astype(float)}
+        if variant != 'original':
+            name = 'repeat_disagreement' if variant == 'repeat' else 'flip_rate'
+            values[name] = (decisions != arrays['original']).mean(axis=1)
+        yield variant, values
+
+
 def analyze(root=ROOT, backend=None):
     import numpy as np
     from style_judges.analysis import cluster_draws, write_csv
@@ -229,12 +239,7 @@ def analyze(root=ROOT, backend=None):
     metrics = []
     for model, prompt in product([*MODELS, config['model']], PROMPTS):
         arrays = {v: np.array([[verdicts[model, r['pair_id'], v, o, prompt] for o in ORDERS] for r in rows]) for v in VARIANTS}
-        for variant in VARIANTS:
-            a = arrays[variant]
-            values = {'tie_rate': (a == 'tie').mean(axis=1),
-                      'order_consistency': (a[:, 0] == a[:, 1]).astype(float)}
-            if variant != 'original':
-                values['repeat_disagreement' if variant == 'repeat' else 'flip_rate'] = (a != arrays['original']).mean(axis=1)
+        for variant, values in calm_pair_metrics(arrays):
             for metric, per_pair in values.items():
                 low, high = np.percentile(per_pair[draws].mean(axis=1), [2.5, 97.5])
                 metrics.append(dict(model=model, prompt=prompt, variant=variant, metric=metric,

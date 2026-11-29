@@ -63,6 +63,7 @@ The [GPU ledger](results/scaling/runs/gpu_budget.json) records both the original
 
 ## Results and report
 
+- [Matched API and local CALM results](results/decision_comparison/matched_calm_metrics.csv) compare all twelve judges on the same frozen 40 questions. The [matched summary](results/decision_comparison/matched_calm_summary.json) lists the question IDs, archive provenance, and verdict counts. Generate both files and the report table with `python -m style_judges.matched_calm` using the saved judgments. The command uses the cached CALM source when available and otherwise fetches the pinned dataset file. It requires CPU analysis only.
 - [Final ACL report](output/pdf/final_project_extended.pdf) covers verdict stability, correctness, and the effects of prompts, decoding, and precision.
 - [Editable report source](report/final_project_extended.tex) uses the ACL final style. Author information, team ID, and contribution details are marked for the team to replace.
 - [Judgment exports and analysis](results) include model scores, metric estimates, and runtime summaries. The [joint CALM and JudgeBench outputs](results/extension) also record source-question groups and JudgeBench answer labels. Preparation recreates the split manifests from pinned upstream data.
