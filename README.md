@@ -85,6 +85,7 @@ variable; the default uses only `TYPESAFE_API_KEY_SIXIAN`, with no fallback to
 another account. No credentials are saved. A bare `run` makes at most one new
 request. Failures stop the run; there are no automatic paid retries. If a response
 is lost after the server processes it, resuming may charge for that request again.
+Authenticated requests stop on redirects so credentials stay scoped to each provider.
 
 Preparation downloads the pinned CALM factual file and reconstructs the original
 held-out inputs using the archived selection metadata (all targets were answer2;
@@ -171,7 +172,7 @@ Sources: [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisi
 [Gemini Decisions](https://aistudio.google.com/docs/decisions-api),
 [Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-decision).
 
-After all three runs are complete, `python -m style_judges.decision_comparison`
+After all five runs are complete, `python -m style_judges.decision_comparison`
 revalidates their manifests and ledgers and writes the combined table and summaries
 to `results/decision_comparison/`. It rejects mismatched samples or inconsistent
 Qwen rows rather than merging them. The November 28 OpenAI run required explicit

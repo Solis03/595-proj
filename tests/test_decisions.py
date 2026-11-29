@@ -1,5 +1,8 @@
+import json
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 from style_judges import decisions, jev
@@ -82,3 +85,34 @@ class DecisionsTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'budget reached'):
                     jev.run(root,b.spec['model'],60,b.spec['key_env'],b)
                 post.assert_not_called()
+
+    def test_nimble_budget_counts_work_saved_by_another_worker(self):
+        backend = decisions.Backend('nimble')
+        model = backend.spec['model']
+        manifest = test_jev.JevTests().manifest()
+        config = backend.config()
+        charge = config['input_usd_per_million'] * 100 / 1e6
+        config['budget_usd'] = config['max_request_cost_usd'] + charge * 1.5
+        response = backend.normalize(self.native('nimble'))
+        original_jobs = jev.jobs
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_json(root/'manifest.json', manifest)
+
+            def interleaved_jobs(*args):
+                cases = original_jobs(*args)
+                yield next(cases)
+                second = next(cases)
+                with closing(sqlite3.connect(root/'judgments.sqlite')) as db, db:
+                    db.execute('INSERT OR IGNORE INTO records VALUES (?,?)',
+                               (second[0], json.dumps({'response': response})))
+                yield second
+                yield from cases
+
+            with patch.dict('os.environ', {backend.spec['key_env']: 'fake'}), \
+                 patch.object(backend, 'config', return_value=config), \
+                 patch.object(backend, 'post', return_value=response) as post, \
+                 patch.object(jev, 'jobs', side_effect=interleaved_jobs):
+                with self.assertRaisesRegex(RuntimeError, 'budget reached'):
+                    jev.run(root, model, 60, backend.spec['key_env'], backend)
+                post.assert_called_once()

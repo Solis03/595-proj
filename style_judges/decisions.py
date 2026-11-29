@@ -4,11 +4,11 @@ import json
 import os
 from pathlib import Path
 import subprocess
-from urllib.request import Request, urlopen
+import sys
 from urllib.error import HTTPError
 
 from style_judges import jev
-from style_judges.protocol import canonical_json, read_json, write_json
+from style_judges.protocol import read_json, write_json
 
 PROVIDERS = {
     'perplexity': dict(model='pplx-decider-v1.3', endpoint='https://api.perplexity.ai/v1/decisions',
@@ -98,10 +98,8 @@ class Backend:
     def post(self, body, key):
         headers = {'Content-Type': 'application/json'}
         headers.update({'x-goog-api-key': key} if self.provider == 'gemini' else {'Authorization': 'Bearer ' + key})
-        req = Request(self.spec['endpoint'], data=canonical_json(body).encode(), headers=headers)
         try:
-            with urlopen(req, timeout=60) as response:
-                raw = json.load(response)
+            raw = jev.post_json(self.spec['endpoint'], body, headers)
         except HTTPError as exc:
             # No retries or raw error bodies (which may contain account data).
             raise RuntimeError(f'{self.provider} HTTP {exc.code}; resume saved run after resolving the error') from None
@@ -115,7 +113,12 @@ class Backend:
     def load_key(self):
         env = self.spec['key_env']
         if not os.environ.get(env):
-            result = subprocess.run(['security', 'find-generic-password', '-s', self.spec['service'], '-w'], capture_output=True, text=True)
+            if sys.platform != 'darwin':
+                raise RuntimeError(f'Set {env}; the keychain fallback requires macOS')
+            result = subprocess.run(
+                ['/usr/bin/security', 'find-generic-password', '-s', self.spec['service'], '-w'],
+                capture_output=True, text=True, timeout=30,
+            )
             if result.returncode or not result.stdout.strip():
                 raise RuntimeError(f'Set {env} or configure its keychain service')
             os.environ[env] = result.stdout.strip()

@@ -3,6 +3,8 @@ import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request
 
 from style_judges import jev
 from style_judges.protocol import ORDERS, PROMPTS, VARIANTS, write_json
@@ -10,6 +12,12 @@ from style_judges.sources import MODELS
 
 
 class JevTests(unittest.TestCase):
+    def test_authenticated_post_refuses_redirect(self):
+        request = Request(jev.API, data=b'{}')
+        with self.assertRaises(HTTPError) as failure:
+            jev.NoAPIRedirect().redirect_request(request, None, 302, '', {}, jev.API)
+        self.assertEqual(failure.exception.code, 302)
+
     def manifest(self):
         rows = []
         qwen = []
@@ -53,7 +61,7 @@ class JevTests(unittest.TestCase):
 
     def test_resume_repeat_and_complete_analysis(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
+            root = Path(folder) / 'ledger # 1'
             write_json(root / 'manifest.json', self.manifest())
             with patch.dict('os.environ', {jev.KEY_ENV: 'test-only'}), patch.object(jev, 'post', return_value=self.response()) as post:
                 self.assertEqual(jev.run(root, max_calls=1)['saved'], 1)

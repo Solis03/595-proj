@@ -12,7 +12,7 @@ import re
 import sqlite3
 import time
 from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from style_judges.data import apply_edits, pair_key, validate_edits
 from style_judges.protocol import ORDERS, PROMPTS, VARIANTS, STYLES, RESULTS, canonical_json, sha256, write_json, read_json, verdict_identity
@@ -112,12 +112,22 @@ def validate_response(response, model):
     return label
 
 
+class NoAPIRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Authentication is scoped to the configured endpoint.
+        raise HTTPError(req.full_url, code, 'Decision API redirect refused', headers, fp)
+
+
+def post_json(endpoint, body, headers):
+    request = Request(endpoint, data=canonical_json(body).encode(), headers=headers)
+    with build_opener(NoAPIRedirect()).open(request, timeout=60) as response:
+        return json.load(response)
+
+
 def post(body, key):
     # No implicit retries: a lost response may already have incurred a charge.
-    req = Request(API, data=canonical_json(body).encode(), headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
     try:
-        with urlopen(req, timeout=60) as response:
-            return json.load(response)
+        return post_json(API, body, {'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
     except HTTPError as exc:
         raise RuntimeError(f'TypeSafe HTTP {exc.code}; saved results retained. Retry the command later.') from None
 
@@ -156,8 +166,6 @@ def run(root=ROOT, model=MODEL, max_calls=1, key_env=KEY_ENV, backend=None):
         db.commit()
         called = 0
         budget = config.get('budget_usd')
-        spent = (sum(json.loads(v)['response']['usage']['input_tokens'] for v, in db.execute('SELECT record FROM records'))
-                 * config['input_usd_per_million'] / 1e6) if budget is not None else 0
         for jid, row, variant, order, prompt, body in jobs(manifest, model, backend):
             db.execute('BEGIN IMMEDIATE')
             existing = db.execute('SELECT record FROM records WHERE id=?', (jid,)).fetchone()
@@ -165,8 +173,13 @@ def run(root=ROOT, model=MODEL, max_calls=1, key_env=KEY_ENV, backend=None):
                 validate_response(json.loads(existing[0])['response'], model)
                 db.commit()
                 continue
-            if budget is not None and spent + config['max_request_cost_usd'] > budget:
-                raise RuntimeError('Experiment budget reached; saved results retained')
+            if budget is not None:
+                # Include work committed by another process before this transaction.
+                tokens = sum(json.loads(value)['response']['usage']['input_tokens']
+                             for value, in db.execute('SELECT record FROM records'))
+                spent = tokens * config['input_usd_per_million'] / 1e6
+                if spent + config['max_request_cost_usd'] > budget:
+                    raise RuntimeError('Experiment budget reached; saved results retained')
             started = time.perf_counter()
             response = (backend.post if backend else post)(body, key)
             latency = (time.perf_counter() - started) * 1000
@@ -177,7 +190,6 @@ def run(root=ROOT, model=MODEL, max_calls=1, key_env=KEY_ENV, backend=None):
             db.execute('INSERT INTO records VALUES (?,?)', (jid, json.dumps(record)))
             db.commit()
             validate_response(response, model)
-            spent += response['usage']['input_tokens'] * config['input_usd_per_million'] / 1e6
             called += 1
             if called >= max_calls:
                 break
@@ -190,7 +202,8 @@ def analyze(root=ROOT, backend=None):
     from style_judges.analysis import cluster_draws, write_csv
     root = Path(root)
     manifest = read_json(root / 'manifest.json')
-    with closing(sqlite3.connect(f'file:{root / "judgments.sqlite"}?mode=ro', uri=True)) as db:
+    database_uri = (root / 'judgments.sqlite').resolve().as_uri()
+    with closing(sqlite3.connect(f'{database_uri}?mode=ro', uri=True)) as db:
         config = json.loads(db.execute('SELECT value FROM config WHERE id=1').fetchone()[0])
         records = {k: json.loads(v) for k, v in db.execute('SELECT id, record FROM records')}
     if config['manifest_sha256'] != sha256(canonical_json(manifest).encode()) or config['prompts'] != PROMPTS:
