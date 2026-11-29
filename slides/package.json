@@ -1,0 +1,16 @@
+{
+  "name": "team3-slides",
+  "version": "1.0.0",
+  "description": "CSE 595 Team 3 final presentation (reveal.js)",
+  "scripts": {
+    "serve": "npx --yes http-server -c-1 -p 8000 .",
+    "pdf": "node export-pdf.mjs"
+  },
+  "dependencies": {
+    "reveal.js": "^5.2.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

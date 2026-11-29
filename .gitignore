@@ -35,3 +35,4 @@ results/perplexity/manifest.json
 results/perplexity/*.sqlite*
 results/nimble/manifest.json
 results/nimble/*.sqlite*
+slides/node_modules/

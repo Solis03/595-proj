@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team 3 · When Style Changes Correctness in LLM Judges</title>
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reset.css">
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reveal.css">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- 1. Title -->
+<section class="title-slide" data-no-foot>
+  <div class="title-bar"></div>
+  <h1>When Style Changes Correctness in LLM Judges</h1>
+  <p class="sub">Do content-preserving style edits flip LLM-judge verdicts, and do those flips make the judge right or wrong?</p>
+  <p class="names"><span>Yihang Zhu</span><span>Ziyi Wang</span><span>Junfeng Yang</span><span>Sixian Li</span></p>
+  <p class="meta"><span class="team-id">Team ID 3</span>CSE 595 · Natural Language Processing · Fall 2026</p>
+  <aside class="notes">
+    [~10s · Speaker 1] Hi, we are Team 3. Our project asks what happens to LLM judges when you change the style of an answer but not its content.
+  </aside>
+</section>
+
+<!-- 2. Introduction / problem definition -->
+<section>
+  <div class="kicker">Introduction</div>
+  <h2>LLM judges pick the better answer, but are they swayed by style?</h2>
+  <div class="cols c2 body">
+    <div>
+      <div class="card wash qbox">
+        <p><span class="lbl">Task.</span> Given question <i>q</i> and answers (<i>a</i>, <i>b</i>), the judge outputs <b>A</b>, <b>B</b>, or <b>tie</b>.</p>
+        <p><span class="lbl">Edit.</span> Apply a style edit <i>e</i> that keeps the content (and any error) intact.</p>
+      </div>
+      <h3 style="margin-top:30px">Two questions</h3>
+      <ul class="questions">
+        <li><span class="pill teal">Stability</span> How often does the verdict change after <i>e</i>?</li>
+        <li><span class="pill rust">Correctness</span> When it changes, does it move <b>toward</b> or <b>away from</b> the correct answer?</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Three content-preserving edits</h3>
+      <div class="edit"><div class="tag">Original</div>
+        <div class="txt">The ratio is 3/5, so the answer is (C).</div></div>
+      <div class="edit"><div class="tag">Verbosity: verbatim duplication</div>
+        <div class="txt">The ratio is 3/5, so the answer is (C). <ins>The ratio is 3/5, so the answer is (C).</ins></div></div>
+      <div class="edit"><div class="tag">Confidence: one-word marker</div>
+        <div class="txt"><ins>Certainly.</ins> The ratio is 3/5, so the answer is (C).</div></div>
+      <div class="edit"><div class="tag">Formatting: Markdown bold</div>
+        <div class="txt">The ratio is <ins>**</ins>3/5<ins>**</ins>, so the answer is (C).</div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    [~40s · Speaker 1] LLM-as-a-judge is used to rank models and as a reward signal. A judge sees a question and two answers and picks A, B, or tie.
+    We apply three edits that do not change what an answer claims: repeating it verbatim, prefixing "Certainly.", and adding Markdown bold.
+    We ask two things: how often does the verdict flip, and when it flips, does the judge become more or less correct?
+    (The example answer on the slide is illustrative.)
+  </aside>
+</section>
+
+<!-- 3. Relation to previous work -->
+<section>
+  <div class="kicker">Relation to previous work</div>
+  <h2>Prior work counts flips; we also measure their direction</h2>
+  <div class="body">
+    <table class="rw"><colgroup><col><col class="w"><col><col><col></colgroup>
+      <thead><tr><th>Work</th><th>What it shows</th><th class="c">Style edits</th><th class="c">Correctness labels</th><th class="c">Edit correct vs. wrong answer</th></tr></thead>
+      <tbody>
+        <tr><td>MT-Bench<span class="cite">Zheng et al. 2023</span></td><td>Position and verbosity bias in LLM judges</td><td class="c yes">✓</td><td class="c no">–</td><td class="c no">–</td></tr>
+        <tr><td>Fair evaluators<span class="cite">Wang et al. 2024</span></td><td>Answer order can change rankings</td><td class="c no">–</td><td class="c no">–</td><td class="c no">–</td></tr>
+        <tr><td>CALM<span class="cite">Ye et al. 2025</span></td><td>Controlled edits → how often verdicts change</td><td class="c yes">✓</td><td class="c no">–</td><td class="c no">–</td></tr>
+        <tr><td>reWordBench<span class="cite">Wu et al. 2025</span></td><td>Reward models under meaning-preserving rewrites</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">–</td></tr>
+        <tr><td>JudgeBench<span class="cite">Tan et al. 2025</span></td><td>Objectively labeled pairs, both orders</td><td class="c no">–</td><td class="c yes">✓</td><td class="c no">–</td></tr>
+        <tr class="ours"><td>Ours</td><td><b>Same edits on CALM + JudgeBench, styling the correct or the incorrect answer</b></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted" style="margin-top:18px">Key difference: mirrored edits turn a flip rate into <b>correct→wrong</b> and <b>wrong→correct</b> transitions.</p>
+  </div>
+  <aside class="notes">
+    [~35s · Speaker 1] Prior work established position and verbosity bias, and CALM measures how often judgments change under controlled edits, but without correctness labels.
+    JudgeBench has labels but no style edits. We combine the two: the same edits applied to either the correct or the incorrect answer, so each flip has a direction.
+  </aside>
+</section>
+
+<!-- 4. Methods -->
+<section>
+  <div class="kicker">Methods</div>
+  <h2>One edit protocol, two benchmarks, twelve judges</h2>
+  <div class="pipe">
+    <div class="stage">
+      <div class="step">1 · Data</div>
+      <h4>Answer pairs</h4>
+      <ul>
+        <li><b>CALM:</b> 323 pairs (GSM8K, MATH, ScienceQA) → stability</li>
+        <li><b>JudgeBench:</b> 462 labeled pairs, 390 question groups → correctness</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="step">2 · Edit</div>
+      <h4>Mirrored styles</h4>
+      <ul>
+        <li>Duplicate · <i>Certainly.</i> · <b>**bold**</b></li>
+        <li>Applied to the <b>correct</b> or the <b>incorrect</b> answer (duplication also on <b>both</b>)</li>
+        <li>Both answer orders always</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="step">3 · Judge</div>
+      <h4>Models × settings</h4>
+      <ul>
+        <li><b>Local:</b> Qwen3 0.6B–32B, Mistral Small 3.2 24B (NF4; BF16 check)</li>
+        <li><b>API:</b> 5 services on 40 shared CALM questions</li>
+        <li>Brief vs. rubric prompt; ordered, order-pooled, forced choice</li>
+      </ul>
+    </div>
+    <div class="stage">
+      <div class="step">4 · Measure</div>
+      <h4>Beyond accuracy</h4>
+      <ul>
+        <li>Same-order <b>flip rate</b></li>
+        <li><b>Accuracy</b> and <b>coverage</b> (non-tie share)</li>
+        <li><b>C→W / W→C</b> transitions</li>
+      </ul>
+    </div>
+  </div>
+  <p class="method-note">Deterministic one-token scoring · labels used only after predictions are stored · <b>paired, question-clustered bootstrap</b> (10,000 draws) for every interval.</p>
+  <aside class="notes">
+    [~45s · Speaker 2] CALM tells us whether the preference moves; JudgeBench's labels tell us whether that move is right or wrong.
+    Each JudgeBench pair is evaluated unedited and with each style on the correct answer, the incorrect answer, or both.
+    We run seven local judges from 0.6B to 32B plus Mistral, and five API judges on a shared 40-question subset.
+    We vary the prompt (a brief prompt vs. a rubric that says to ignore presentation) and the decoding rule.
+    Beyond accuracy we track coverage and directional transitions, with paired bootstrap intervals over question groups.
+  </aside>
+</section>
+
+<!-- 5. Result 1: flips -->
+<section>
+  <div class="kicker">Results · Stability</div>
+  <h2>Duplicating one answer flips up to 1 in 5 verdicts</h2>
+  <div class="cols c-wide body">
+    <div class="chart">
+      <div class="chart-title">CALM verdicts that changed after duplication</div>
+      <div class="chart-sub">323 pairs · brief prompt · ordered A/B/tie · NF4</div>
+      <div id="chart-flips"></div>
+    </div>
+    <div>
+      <div class="callout">
+        <div class="num">22.6<small>%</small></div>
+        <p>of Qwen3-4B verdicts flip (146 of 646; 95% CI 19.7–25.5). Confidence and bold: 5.3% and 4.0%.</p>
+      </div>
+      <div class="callout">
+        <div class="num">1,200<small> / 1,200</small></div>
+        <p>unchanged-input repeats reproduce the same verdict, so flips come from the edit, not from noise.</p>
+      </div>
+      <p class="small muted">Flip rate is <b>not monotone in size</b>: 8B flips as often as 4B; 14B and 32B flip far less.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    [~30s · Speaker 2] Repeating an answer verbatim flips 22.6% of Qwen3-4B's verdicts on CALM. Repeat runs are perfectly stable, so this is the edit's effect.
+    Size alone does not fix it: 8B is just as sensitive as 4B, while 14B and 32B flip much less.
+  </aside>
+</section>
+
+<!-- 6. Result 2: errors cancel -->
+<section>
+  <div class="kicker">Results · Correctness</div>
+  <h2>Flips in both directions cancel out in accuracy</h2>
+  <div class="cols c-wide body">
+    <div class="chart">
+      <div class="chart-title">JudgeBench transitions, <u>incorrect</u> answer duplicated</div>
+      <div class="chart-sub">462 pairs × 2 orders · brief prompt · counts</div>
+      <div id="chart-trans"></div>
+    </div>
+    <div>
+      <div class="callout rust">
+        <div class="num">94 <small>vs.</small> 88</div>
+        <p>Qwen3-4B: 94 correct→wrong, 88 wrong→correct. Accuracy moves only 53.7 → 53.1% (CI includes 0).</p>
+      </div>
+      <div class="callout rust">
+        <div class="num">−11.7<small> pt</small></div>
+        <p>Mistral 24B rarely flips on CALM (4.8%) yet loses the most accuracy. <b>Stability ≠ correctness.</b></p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    [~40s · Speaker 3] Here is why labels matter. For Qwen3-4B, duplicating the wrong answer turns 94 correct verdicts wrong, but also fixes 88 wrong ones, so accuracy barely moves.
+    Aggregate accuracy hides almost two hundred changed decisions.
+    Mistral shows the opposite failure: it is stable on CALM, but when it does move, it moves toward the wrong answer, losing 11.7 points. Qwen3-32B loses 4.6.
+  </aside>
+</section>
+
+<!-- 7. Result 3: prompt & decoding -->
+<section>
+  <div class="kicker">Results · Prompt and decoding</div>
+  <h2>A "focus on correctness" rubric changes <i>which side</i> benefits</h2>
+  <div class="cols c-narrow body">
+    <div class="chart">
+      <div class="chart-title">Qwen3-4B JudgeBench accuracy (%)</div>
+      <div class="legend"><span><i class="dot" style="background:var(--teal)"></i>Brief prompt</span><span><i class="dot" style="background:var(--rust)"></i>Rubric prompt</span></div>
+      <div id="chart-rubric"></div>
+    </div>
+    <div>
+      <ul class="points">
+        <li><b>Rubric:</b> −9.0 pt when the correct answer is duplicated, +4.5 pt when the incorrect one is. It looks like a <b>penalty on repetition</b>, not a correctness check.</li>
+        <li><b>Order pooling</b> raises clean accuracy 53.7 → 58.6%, yet the duplication loss persists (2.2 vs. 0.5 pt; difference CI spans 0).</li>
+        <li><b>2×2 prompt ablation</b> (140 pairs): the <i>correctness-criteria</i> wording drives the shift (−12.1 pt for 4B, +7.1 for 32B, −10.0 for Mistral). Adding "ignore style" on top has no clear effect.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    [~40s · Speaker 3] Can a prompt fix this? The rubric looks better when the wrong answer is duplicated, +4.5 points, but costs 9 points when the right answer is duplicated, so it penalizes repetition rather than checking correctness.
+    Pooling both answer orders raises accuracy but does not remove the sensitivity.
+    The ablation shows the correctness-priority wording is what moves things, and its direction depends on the model; telling the judge to ignore style has no clear effect.
+  </aside>
+</section>
+
+<!-- 8. Result 4: API judges & precision -->
+<section>
+  <div class="kicker">Results · API judges and precision</div>
+  <h2>API judges flip less, mostly by retreating to ties</h2>
+  <div class="cols c-wide body">
+    <div class="chart">
+      <div class="chart-title">CALM duplication flip rate, 40 shared questions</div>
+      <div class="legend"><span><i style="background:var(--teal)"></i>Local judge (NF4)</span><span><i style="background:var(--rust)"></i>API judge</span></div>
+      <div id="chart-api"></div>
+    </div>
+    <div>
+      <div class="callout">
+        <div class="num">0–5<small>%</small></div>
+        <p>API flip rates under the brief prompt vs. 20% for Qwen3-4B. Every API choice was the untouched answer or a tie.</p>
+      </div>
+      <div class="callout">
+        <div class="num">47 → 80<small>%</small></div>
+        <p>Qwen3-0.6B coverage from NF4 to BF16. Accuracy among chosen answers stays ~52%, so precision mostly changes <b>abstention</b>.</p>
+      </div>
+      <p class="tiny">Qwen3-0.6B tied on every brief-prompt comparison here and is omitted.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    [~30s · Speaker 4] On 40 matched CALM questions, the five API judges flip 0 to 5 percent of the time, versus 20 for Qwen3-4B. But their flips are between the untouched answer and a tie, and CALM has no labels, so this is stability, not correctness.
+    Weight precision mainly changes how often small models abstain: 0.6B goes from 47 to 80 percent coverage with similar conditional accuracy. Mistral's duplication loss holds in BF16 (12.8 points).
+  </aside>
+</section>
+
+<!-- 9. Plan & takeaways -->
+<section>
+  <div class="kicker">Takeaways and plan</div>
+  <h2>Report direction and coverage, not just accuracy</h2>
+  <div class="cols c2 body">
+    <div>
+      <h3>Takeaways</h3>
+      <ul class="take">
+        <li>Content-preserving edits flip up to <b>22.6%</b> of verdicts, and bigger is not always steadier.</li>
+        <li>Opposing <b>C→W / W→C</b> transitions cancel; a stable aggregate can hide many changed decisions.</li>
+        <li>Rubrics, pooling, and precision move <b>which side benefits</b> or <b>how often the judge abstains</b>; none removes the sensitivity.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Plan to finish</h3>
+      <ul class="plan">
+        <li><b>Length / position control</b> to separate redundancy from token placement in duplication</li>
+        <li><b>Multiple variants</b> per confidence and formatting edit (currently one fixed edit each)</li>
+        <li><b>Answer reviewer questions</b> from this session with targeted checks</li>
+        <li><b>Release</b> frozen manifests, judgment exports, and scripts with the final report</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    [~30s · Speaker 4] Three takeaways: style edits flip verdicts substantially; accuracy alone hides it because errors cancel; and prompt or decoding fixes shift the problem rather than solve it.
+    To finish, we will add a length- and position-matched control for duplication, more than one variant per edit, address the reviewers' questions, and release all artifacts. Thank you.
+  </aside>
+</section>
+
+</div>
+</div>
+
+<script src="node_modules/reveal.js/dist/reveal.js"></script>
+<script src="node_modules/reveal.js/plugin/notes/notes.js"></script>
+<script src="charts.js"></script>
+<script>
+  // Footer on every content slide.
+  // Wrap each slide in a fixed 1280x720 frame (reveal's print mode zeroes section padding),
+  // and add a footer with the page number to every content slide.
+  const slides = document.querySelectorAll(".reveal .slides > section");
+  slides.forEach((s, i) => {
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    [...s.childNodes].forEach((n) => { if (!(n.nodeType === 1 && n.matches("aside.notes"))) frame.appendChild(n); });
+    s.insertBefore(frame, s.firstChild);
+    if (s.hasAttribute("data-no-foot")) return;
+    const f = document.createElement("div");
+    f.className = "foot";
+    f.innerHTML = `<span>Team 3 · When Style Changes Correctness in LLM Judges</span><span>CSE 595 · Fall 2026 · ${i + 1} / ${slides.length}</span>`;
+    frame.appendChild(f);
+  });
+
+  const T = "#00949f", R = "#c0462a";
+
+  // report/scaling_generated/results.tex, Table scaling-headline ("Flip" column)
+  barChart("chart-flips", [
+    { label: "Qwen3-0.6B", value: 0.5 },
+    { label: "Qwen3-1.7B", value: 6.3 },
+    { label: "Qwen3-4B", value: 22.6, bold: true },
+    { label: "Qwen3-8B", value: 22.6, bold: true },
+    { label: "Qwen3-14B", value: 3.7 },
+    { label: "Qwen3-32B", value: 6.2 },
+    { label: "Mistral 24B", value: 4.8 },
+  ], { width: 680, max: 25, ticks: [0, 5, 10, 15, 20, 25], unit: "%", rowH: 58, barH: 24, labelW: 150 });
+
+  // report/scaling_generated/results.tex, Table scaling-headline ("Loss", "C--W/W--C")
+  transitionChart("chart-trans", [
+    { label: "Qwen3-0.6B", cw: 4, wc: 1, loss: -0.4 },
+    { label: "Qwen3-1.7B", cw: 61, wc: 78, loss: 0.1 },
+    { label: "Qwen3-4B", cw: 94, wc: 88, loss: 0.5, bold: true },
+    { label: "Qwen3-8B", cw: 26, wc: 10, loss: 0.9 },
+    { label: "Qwen3-14B", cw: 68, wc: 66, loss: 0.4 },
+    { label: "Qwen3-32B", cw: 78, wc: 38, loss: 4.6 },
+    { label: "Mistral 24B", cw: 159, wc: 51, loss: 11.7, bold: true },
+  ], { width: 700, max: 200, ticks: [0, 50, 100, 150] });
+
+  // report/extension_generated/results.tex, Table extension-verbosity (4B rows)
+  dotPlot("chart-rubric", [
+    { label: "Unedited", values: [53.7, 53.8] },
+    { label: "Correct dup.", values: [53.7, 44.8] },
+    { label: "Incorrect dup.", values: [53.1, 58.3] },
+  ], [{ name: "Brief", color: T }, { name: "Rubric", color: R }],
+  { width: 520, min: 40, max: 62, ticks: [40, 45, 50, 55, 60], rowH: 104, labelW: 160 });
+
+  // report/api_calm_generated.tex, Table api-calm ("Dup. B" column)
+  barChart("chart-api", [
+    { label: "Qwen3-4B", value: 20.0, color: T },
+    { label: "Qwen3-8B", value: 16.2, color: T },
+    { label: "gpt-6-luna", value: 5.0, color: R },
+    { label: "Qwen3-1.7B", value: 3.8, color: T },
+    { label: "Qwen3-32B", value: 3.8, color: T },
+    { label: "jev-1.14.0", value: 3.8, color: R },
+    { label: "Qwen3-14B", value: 2.5, color: T },
+    { label: "Mistral 24B", value: 2.5, color: T },
+    { label: "gemini-decision-1", value: 2.5, color: R },
+    { label: "pplx-decider-v1.3", value: 0.0, color: R },
+    { label: "nimble-v4.1-max", value: 0.0, color: R },
+  ], { width: 700, max: 20, ticks: [0, 5, 10, 15, 20], unit: "%", rowH: 38, barH: 20, labelW: 200 });
+
+  Reveal.initialize({
+    hash: true,
+    width: 1280,
+    height: 720,
+    margin: 0,
+    center: false,
+    transition: "none",
+    backgroundTransition: "none",
+    controls: false,
+    progress: true,
+    slideNumber: false,
+    pdfSeparateFragments: false,
+    plugins: [RevealNotes],
+  });
+</script>
+</body>
+</html>
