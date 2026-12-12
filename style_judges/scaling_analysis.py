@@ -193,8 +193,8 @@ def rubric_analysis(rows, ablation, nf4):
     return stats.metrics
 
 
-def export_raw(root, signature, heldout, ablation):
-    stages = (*CORE_STAGES, "ablation-reference", "ablation", "precision", "precision-extra")
+def export_raw(root, signature, heldout, ablation,
+               stages=(*CORE_STAGES, "ablation-reference", "ablation", "precision", "precision-extra")):
     raw = {}
     for stage in stages:
         index = ablation if stage.startswith("ablation") else heldout

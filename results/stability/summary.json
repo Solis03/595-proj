@@ -1,0 +1,17 @@
+{
+  "calm_pairs": 323,
+  "judgebench_pairs": 462,
+  "models": [
+    "Qwen3-0.6B",
+    "Qwen3-1.7B",
+    "Qwen3-4B",
+    "Qwen3-8B",
+    "Qwen3-14B",
+    "Qwen3-32B",
+    "Mistral-Small-3.2-24B-Instruct-2506"
+  ],
+  "calm_bf16_pairs": 323,
+  "calm_bf16_judgments": 5568,
+  "calm_bf16_gpu_seconds": 179.21799999999348,
+  "total_gpu_hours": 11.657282777777823
+}

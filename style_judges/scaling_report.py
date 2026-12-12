@@ -154,8 +154,8 @@ def generate(summary, metrics, destination):
     if not summary["core_models"] and summary["gpu_hours_by_stage"].get("pilot"):
         lines.append("The larger-model measurements available for this report are development timings. "
                      "The reported style effects use scored held-out cases from the Qwen3 comparisons above.")
-    lines.append(f"Total measured GPU worker time was {summary['total_gpu_hours']:.3f} hours, "
-                 "including development pilot attempts.")
+    lines.append(f"The GPU ledger through the JudgeBench precision runs records "
+                 f"{summary['total_gpu_hours']:.3f} worker hours, including development pilot attempts.")
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     REPORT.mkdir(parents=True, exist_ok=True)

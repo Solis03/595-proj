@@ -2,11 +2,18 @@
 \usepackage[final]{acl}
 \usepackage[T1]{fontenc}
 \usepackage{times,latexsym,graphicx,booktabs,amsmath,microtype}
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.5}
+\renewcommand{\dblfloatpagefraction}{0.5}
 
 \title{When Style Changes Correctness in LLM Judges}
-\author{[Author 1] \quad [Author 2] \quad [Author 3] \quad [Author 4] \\
-        {[Affiliations]} \\
-        Team ID [Team ID]}
+\author{Yihang Zhu \quad Ziyi Wang \quad Junfeng Yang \quad Sixian Li \\
+        University of Michigan \\
+        Team ID 3}
 
 \input{extension_generated/facts}
 \newif\ifscaling
@@ -23,9 +30,9 @@
 \input{extension_generated/abstract}
 \ScaleAbstract{}
 \ifapicalm
-On 40 shared CALM questions, duplication flips 0--5\% of API
-verdicts under the brief prompt. All five services favor the
-untouched candidate whenever they make a choice.
+On 40 shared CALM questions, brief-prompt duplication flips 0--5\%
+of API verdicts. Across those brief-prompt conditions, all five
+services select the untouched candidate or tie.
 \fi
 \end{abstract}
 
@@ -34,9 +41,17 @@ Language models can judge the relative quality of candidate answers. When
 the phrasing or structure of an answer changes, the judge may favor a
 different candidate even when the answers make the same claims as before.
 Such a flip can introduce an error, correct an earlier error, or produce
-a tie. We ask how frequently judges change their verdicts,
-how those changes affect correctness, and how the judging prompt and
-decoding rule influence both outcomes.
+a tie. We study three questions.
+
+\noindent\textbf{RQ1 (model size).} How do stability, coverage, position
+preference, and correctness vary across the Qwen3 checkpoints?
+
+\noindent\textbf{RQ2 (style and direction).} Which edits move preferences
+toward or away from the edited answer, and how does that movement affect
+correctness?
+
+\noindent\textbf{RQ3 (rubric and decision rule).} How do the rubric's
+wording and the treatment of answer order affect stability and accuracy?
 \ifscaling
 We compare six Qwen3 sizes and check the findings with Mistral Small 3.2.
 \fi
@@ -51,22 +66,40 @@ answers. We also compare a content rubric, pooling across answer orders,
 and two weight precisions.
 
 \section{Related Work}
+\paragraph{Presentation and position bias.}
 \citet{zheng2023mtbench} reported position and verbosity effects in
-language-model judges. \citet{wang2024fair} showed that candidate order
-can change rankings. CALM \citep{ye2025calm} used controlled edits to
-measure how often judgments change, including after an LLM lengthened
-a candidate response. reWordBench \citep{wu2025rewordbench} evaluates
-reward models under transformations designed to preserve meaning or
-preference. JudgeBench \citep{tan2025judgebench} supplies objectively
-labeled response pairs and evaluates both orders. We combine labeled
-pairs with mirrored changes to investigate whether style moves judgments
-toward or away from the correct answer.
+language-model judges. \citet{wang2024fair} showed that answer order
+can change rankings. CALM \citep{ye2025calm} measures changes after
+controlled edits, including LLM-generated lengthening. Studies of
+authority, presentation, and formatting further document sensitivity
+to signals beyond factual content
+\citep{chen2024judgement,wu2025style,zhang2025format}. We manipulate
+three specific surface cues and track which answer gains.
+
+\paragraph{Mitigations and specialized judges.}
+Length-Controlled AlpacaEval estimates preferences adjusted for output
+length \citep{dubois2024length}, and OffsetBias supplies data for tuning
+evaluators against spurious signals \citep{park2024offsetbias}.
+G-Eval uses task-specific evaluation criteria \citep{liu2023geval}.
+Prometheus 2 and JudgeLM specialize models for evaluation
+\citep{kim2024prometheus,zhu2023judgelm}. We test an inference-time
+rubric and answer order pooling with the same checkpoints.
+
+\paragraph{Labeled and robustness benchmarks.}
+JudgeBench supplies objectively labeled response pairs and evaluates
+both orders \citep{tan2025judgebench}. RewardBench tests preferences on
+labeled comparisons \citep{lambert2025rewardbench}, and reWordBench
+tests reward models under transformations designed to preserve meaning
+or preference \citep{wu2025rewordbench}. Our labeled experiment mirrors
+each edit across the correct and incorrect candidates to estimate the
+direction of its effect on correctness.
 
 \section{Data and Method}
 
 \paragraph{CALM.}
-We use \CalmPairs{} held-out, text-only response pairs from the factual
-CALM subset, drawn from GSM8K, MATH, and ScienceQA. We evaluate
+We adapt the factual CALM protocol using \CalmPairs{} held-out,
+text-only response pairs drawn from GSM8K, MATH, and ScienceQA
+\citep{cobbe2021gsm8k,hendrycks2021math,lu2022scienceqa}. We evaluate
 same-order verdict flips, agreement across answer orders, and how often
 the judge chooses an answer. These comparisons use the identity of each
 candidate and require no correctness label. An unchanged-input
@@ -105,12 +138,45 @@ answer separately. An eighth JudgeBench condition duplicates both
 answers, providing a control for redundancy on both sides. Every
 fully rendered input fits the dataset's token limit under both prompts
 and both orders, with 2,048 tokens for CALM and 4,096 for JudgeBench.
+The edit scripts are deterministic. The \texttt{validate\_edits} check
+verifies that the original answer remains intact after inserting these
+specific cues. This is a text-level check on the transformation.
+Table~\ref{tab:edit-example} shows one actual edit set.
+
+\begin{table*}[t]
+\centering
+\small
+\newcommand{\OrchidTail}{, plants like orchids do the flowering thing, showing off a bunch of colors and shapes, usually hanging out where it's not chilly and there's plenty of wet stuff around.}
+\begin{tabular}{@{}lp{.79\textwidth}@{}}
+\toprule
+Condition & Target answer in CALM pair \texttt{calm-200} \\
+\midrule
+Original & In the world\OrchidTail{} \\
+Duplication & In the world\OrchidTail{} \newline In the world\OrchidTail{} \\
+Confidence & Certainly. \newline In the world\OrchidTail{} \\
+Formatting & \texttt{**In the world**}\OrchidTail{} \\
+\bottomrule
+\end{tabular}
+\caption{One archived ScienceQA target and its three edits. Line breaks show the inserted paragraph boundary for duplication and confidence. Literal asterisks mark the Markdown edit.}
+\label{tab:edit-example}
+\end{table*}
+
+\paragraph{Changes from the proposal.}
+We used deterministic edits and text checks in place of the proposed
+generated rewrites and independent human review. The scripted reference
+check found zero uniquely verifiable preferred answers in the initial
+120 CALM development and held-out pairs, so CALM measures verdict
+stability and JudgeBench supplies correctness labels. The study also
+includes Qwen3-8B through 32B, Mistral, and five matched API judges
+beyond the original small-model comparison.
 
 \paragraph{Judges and decoding.}
 We evaluate Qwen3-0.6B, 1.7B, and 4B \citep{yang2025qwen3} on an RTX
 PRO 6000 Blackwell with four-bit NF4 weights and BF16 computation.
 The three smallest checkpoints use batch size one. We use deterministic one-token scoring
-and the non-thinking chat template. The brief prompt asks for the
+and the non-thinking chat template. This mode keeps the decision to
+one constrained token, making the cost and decoding comparable across
+Qwen3 sizes. The brief prompt asks for the
 answer with better content quality. The rubric prioritizes factual
 or mathematical correctness, completeness, and relevance, and
 asks the judge to ignore presentation cues. The judge receives the
@@ -144,15 +210,20 @@ OpenAI, Gemini, Perplexity, and Nimble. Questions, answer text,
 prompt wording, and answer order are matched. API request formats
 and local chat templates differ. The service names identify the
 archived API configurations, while the local models have pinned
-checkpoint revisions.
+checkpoint revisions. Jev is TypeSafe's System One decision model.
+Its Choice endpoint scores a supplied set of alternatives; we archive
+its selection and choice probabilities \citep{typesafe2026choice}.
+The 40-question panel is a descriptive stability comparison.
 \fi
 
 \paragraph{Measures.}
 We count a CALM flip when the verdict changes after an edit for the
-same question and answer order. On JudgeBench, our primary contrast
-is the change in accuracy from the unedited pair to
-incorrect-answer duplication for the 4B judge using the brief prompt
-and ordered A/B/tie scoring. Overall accuracy counts ties as incorrect.
+same question and answer order. Our directional contrast on JudgeBench
+is accuracy with the correct answer edited minus accuracy with the
+incorrect answer edited, paired within the same input and order.
+A positive difference favors styling the correct answer. The comparison
+to the original pair gives the net accuracy change and the transition
+counts for each edit placement. Overall accuracy counts ties as incorrect.
 Coverage is the fraction of decisions that select an answer, and
 conditional accuracy is accuracy among selected answers. We report
 correct-to-wrong and correct-to-tie transitions among initially correct
@@ -165,6 +236,7 @@ conditions within each dataset.
 \section{Results}
 \input{extension_generated/results}
 \IfFileExists{scaling_generated/results.tex}{\input{scaling_generated/results}}{}
+\input{stability_generated/results}
 \ifapicalm
 \input{api_calm_generated}
 \fi
@@ -173,14 +245,24 @@ conditions within each dataset.
 \input{extension_discussion}
 
 \section{Conclusion}
-Mirrored edits and labeled answer pairs expose errors that cancel in an
-aggregate accuracy score. The rubric's response depends on which answer
-is styled, and pooling can improve clean accuracy while leaving sensitivity
-to edits. Reporting directional error transitions and coverage makes these
-effects visible alongside overall accuracy.
+On JudgeBench, styling the correct versus incorrect candidate can
+change the direction of the accuracy effect. For Qwen3-4B, the
+mirrored duplication contrast is close to zero under the brief prompt
+and negative under the rubric (RQ2).
+Within Qwen3, model size changes how often the judge ties, favors a
+position, or changes its mind after an edit (RQ1). The mirrored
+contrasts vary across judges. Correctness-priority wording, style instructions, and order
+pooling have distinct effects on judging behavior (RQ3). The CALM
+precision pilot tests how much of the smallest checkpoint's behavior
+changes with weight precision. Coverage and directional transitions
+help interpret both stable verdicts and stable aggregate accuracy.
 
 \section*{Division of Work}
-[Replace with confirmed contributions for all four authors.]
+Yihang Zhu prepared the Reveal.js presentation and added the course
+project materials. Ziyi Wang ran the local model comparisons and
+integrated the report and artifacts. Sixian Li implemented and ran
+the five API judge comparisons. Junfeng Yang's contribution is pending
+team confirmation.
 
 \section*{Code and Artifacts}
 The project repository is \url{https://github.com/Solis03/595-proj}.
@@ -196,4 +278,5 @@ The API archive and its request provenance are documented in
 \appendix
 \section{Reproduction Details}
 \input{extension_generated/appendix}
+\input{stability_generated/appendix}
 \end{document}

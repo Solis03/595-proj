@@ -17,7 +17,7 @@ from style_judges.extension import EXTENSION_RESULTS, charged, original_seconds
 from style_judges.extension_data import digest
 from style_judges.inference import exclusive_supervisor, open_results, row_key, rows_for
 from style_judges.protocol import RESULTS, read_json, write_json
-from style_judges.scaling_data import PROFILES, ROOT, band, freeze, groups, job_keys, load_inputs, panel, prepare
+from style_judges.scaling_data import BANDS, PROFILES, ROOT, band, freeze, groups, job_keys, load_inputs, panel, prepare
 from style_judges.scaling_sources import ABLATION_MODELS, CHECKPOINTS, LARGE, fetch
 from style_judges.scaling_worker import bucket_jobs, pilot, run_cases, timing_band
 from style_judges.sources import ROOT as REPOSITORY, ASSETS
@@ -32,6 +32,9 @@ ABLATION = 3600
 STOP_BUFFER = 10
 CORE_CONFIGS = tuple((name, "nf4") for name in CHECKPOINTS)
 CORE_STAGES = ("core-1", "core-2", "core-3")
+CALM_BF16_STAGES = ("calm-bf16-1", "calm-bf16-2")
+CALM_BF16_CONFIGS = (("Qwen3-0.6B", "bf16"),)
+CALM_BF16_ALLOWANCE = 20 * 60
 LARGE_CONFIGS = tuple((name, "bf16") for name in LARGE)
 ABLATION_CONFIGS = tuple((name, "nf4") for name in ABLATION_MODELS)
 
@@ -395,6 +398,37 @@ def run(root, ready_only=False):
         print(f"Cumulative GPU worker time: {(CAP - budget.left) / 3600:.3f} hours", flush=True)
 
 
+def run_calm_bf16(root):
+    from style_judges.scaling_analysis import export_raw
+
+    with exclusive_supervisor(RESULTS), exclusive_supervisor(root):
+        budget = Budget(root)
+        signature, data = load_inputs(root)
+        calm = [row for row in data["heldout"] if row["cohort"] == "calm"]
+        first = [row for row in calm if "repeat" in row["answer_variants"]]
+        second = [row for row in calm if "repeat" not in row["answer_variants"]]
+        if (len(first), len(second)) != (100, 223):
+            raise ValueError("The archived CALM precision pilot requires both frozen held-out samples")
+
+        def time_left():
+            return min(budget.left, CALM_BF16_ALLOWANCE - sum(charged(budget.entries, stage)
+                                                             for stage in CALM_BF16_STAGES))
+
+        first_stage, second_stage = CALM_BF16_STAGES
+        if run_stage(root, budget, first_stage, first, CALM_BF16_CONFIGS, signature,
+                     time_left() + charged(budget.entries, first_stage)):
+            # Use charged runtime, including startup, for a conservative projection.
+            estimate = 1.5 * charged(budget.entries, first_stage) * len(job_keys(second)) / len(job_keys(first))
+            if ((root / "runs" / f"{second_stage}.json").is_file()
+                    or estimate <= time_left() - STOP_BUFFER):
+                run_stage(root, budget, second_stage, second, CALM_BF16_CONFIGS, signature,
+                          time_left() + charged(budget.entries, second_stage))
+        counts = export_raw(root, signature, {row["pair_id"]: row for row in calm}, {},
+                            stages=CALM_BF16_STAGES)
+        print(f"CALM BF16 exports: {counts}; cumulative GPU time {(CAP - budget.left) / 3600:.3f} h",
+              flush=True)
+
+
 def worker(args):
     timeout = threading.Timer(max(0, args.deadline - time.monotonic()), os._exit, args=(124,))
     timeout.daemon = True
@@ -412,8 +446,10 @@ def worker(args):
             allowed = set(spec["pair_ids"])
             source = "ablation" if args.stage.startswith("ablation") else "heldout"
             rows = [row for row in data[source] if row["pair_id"] in allowed]
-            run_cases(args.output, args.model, args.precision, args.stage, spec["sha256"], rows,
-                      read_json(profile_path(args.output, args.model, args.precision)))
+            profile = ({"bands": {str(bound): {"chosen": {"batch": 1}} for bound in BANDS}}
+                       if args.stage in CALM_BF16_STAGES
+                       else read_json(profile_path(args.output, args.model, args.precision)))
+            run_cases(args.output, args.model, args.precision, args.stage, spec["sha256"], rows, profile)
     finally:
         timeout.cancel()
 
@@ -477,7 +513,7 @@ def pipeline(root, ranges):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("fetch", "prepare", "run", "pilot", "reference",
-                                            "analyze", "pipeline", "_worker"))
+                                            "calm-bf16", "analyze", "pipeline", "_worker"))
     parser.add_argument("--output", type=Path, default=ROOT)
     parser.add_argument("--model")
     parser.add_argument("--tokenizers-only", action="store_true")
@@ -495,6 +531,8 @@ def main():
         run(args.output, ready_only=args.command == "pilot")
     elif args.command == "reference":
         run_reference(args.output)
+    elif args.command == "calm-bf16":
+        run_calm_bf16(args.output)
     elif args.command == "pipeline":
         with exclusive_supervisor(args.output / "pipeline"):
             pipeline(args.output, args.ranges)

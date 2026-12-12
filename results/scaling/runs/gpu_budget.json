@@ -268,5 +268,25 @@
     "elapsed_seconds": 1160.5,
     "worker_budget_seconds": 2573.4999999998327,
     "worker_pid": 7240
+  },
+  {
+    "split": "calm-bf16-1",
+    "model": "Qwen3-0.6B",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-12-12T21:45:02.289349+00:00",
+    "elapsed_seconds": 76.10899999999674,
+    "worker_budget_seconds": 1200,
+    "worker_pid": 27016
+  },
+  {
+    "split": "calm-bf16-2",
+    "model": "Qwen3-0.6B",
+    "precision": "bf16",
+    "status": "complete",
+    "started_utc": "2026-12-12T21:46:18.404082+00:00",
+    "elapsed_seconds": 103.10899999999674,
+    "worker_budget_seconds": 1123.8910000000033,
+    "worker_pid": 4372
   }
 ]

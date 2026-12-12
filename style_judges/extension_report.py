@@ -93,11 +93,11 @@ def generate(results, report, calm_root=RESULTS):
     ]
     wrong = get("correct_to_wrong", model, "brief", wrong_arm)
     tie = get("correct_to_tie", model, "brief", wrong_arm)
+    mirror = {prompt: get("mirrored_accuracy_advantage", model, prompt, "verbosity") for prompt in PROMPTS}
     calm_duplication = get("preference_flip", model, "brief", "verbosity", cohort="calm")
     calm_coverage = cell("coverage", "Qwen3-0.6B", "brief", "original", cohort="calm")
     loss = float(primary["estimate"])
     effect_wording = f"a {100 * abs(loss):.2f}-point {'loss' if loss >= 0 else 'gain'}"
-    uncertainty = "The paired interval includes zero. " if primary["ci_low"] <= 0 <= primary["ci_high"] else ""
 
     abstract = (
         "We test how redundancy, confidence language, and Markdown emphasis affect pairwise "
@@ -105,10 +105,11 @@ def generate(results, report, calm_root=RESULTS):
         f"CALM questions and correctness on {summary['judgebench_pairs']} labeled JudgeBench "
         "pairs, applying the same edits to correct and incorrect candidates in separate conditions. "
         f"With a brief prompt, duplication changes {pct(calm_duplication['estimate'])}\\% of Qwen3-4B "
-        "verdicts on CALM. On JudgeBench, duplicating the incorrect answer switches "
-        f"{wrong['raw_numerator']} of {wrong['raw_denominator']} initially correct verdicts to the "
-        f"wrong answer. Net accuracy changes from {brief_acc}\\% to {edited_acc}\\%. "
-        f"{uncertainty}We also compare a content rubric, order pooling, and weight precision."
+        "verdicts on CALM. On JudgeBench, duplicating the correct answer versus the incorrect answer changes "
+        f"4B accuracy by {signed(mirror['brief']['estimate'])} points with the brief prompt "
+        f"(95\\% CI {interval(mirror['brief'])}) and {signed(mirror['rubric']['estimate'])} points "
+        f"with the rubric (CI {interval(mirror['rubric'])}). "
+        "The paired direction depends on the prompt and judge."
     )
 
     original_table = table(
@@ -178,7 +179,11 @@ def generate(results, report, calm_root=RESULTS):
         f"Unchanged-input repeats reproduce {repeats[0]:,} of {repeats[1]:,} CALM verdicts. "
         r"Table~\ref{tab:extension-calm} gives the flip rates for each style and prompt.",
         calm_table,
-        r"\paragraph{Accuracy and error transitions.}",
+        r"\paragraph{Mirrored accuracy and error transitions.}",
+        f"For Qwen3-4B, the mirrored duplication effect is {signed(mirror['brief']['estimate'])} points "
+        f"with the brief prompt (95\\% interval {interval(mirror['brief'])}) and "
+        f"{signed(mirror['rubric']['estimate'])} points with the rubric "
+        f"(95\\% interval {interval(mirror['rubric'])}). "
         f"Under the brief prompt, Qwen3-4B's accuracy is {brief_acc}\\% on the originals, "
         f"{right_acc}\\% when the correct answer is duplicated, {edited_acc}\\% when the incorrect "
         f"answer is duplicated, and {both_acc}\\% when both are duplicated. Incorrect-answer "

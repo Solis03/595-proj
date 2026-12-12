@@ -2,7 +2,7 @@
 
 This CSE 595 project evaluates how redundancy, confidence language, and Markdown emphasis affect pairwise judgments by Qwen3-0.6B, 1.7B, and 4B. CALM measures verdict stability across 323 questions. JudgeBench measures accuracy and error transitions on 462 labeled pairs. The study compares both answer orders, two prompts, and a matched NF4 and BF16 subset.
 
-The model-size evaluation compares Qwen3-8B, 14B, 32B, and Mistral Small 3.2 24B Instruct with the original Qwen3 judges. All seven share 323 CALM questions and 462 JudgeBench pairs in NF4. The two largest judges also share 192 BF16 JudgeBench pairs across the main and supplementary precision samples. The [result snapshot](results/scaling/analysis/summary.json) records the sample sizes and cumulative GPU worker time.
+The model-size evaluation compares Qwen3-8B, 14B, 32B, and Mistral Small 3.2 24B Instruct with the original Qwen3 judges. All seven share 323 CALM questions and 462 JudgeBench pairs in NF4. The two largest judges also share 192 BF16 JudgeBench pairs. A separate precision pilot evaluates Qwen3-0.6B in BF16 on all 323 CALM questions. The [study summary](results/stability/summary.json) records the sample sizes and total of 11.657 GPU worker hours.
 
 ## Reproduce on Windows
 
@@ -65,14 +65,28 @@ The [GPU ledger](results/scaling/runs/gpu_budget.json) records both the original
 
 - [Matched API and local CALM results](results/decision_comparison/matched_calm_metrics.csv) compare all twelve judges on the same frozen 40 questions. The [matched summary](results/decision_comparison/matched_calm_summary.json) lists the question IDs, archive provenance, and verdict counts. Generate both files and the report table with `python -m style_judges.matched_calm` using the saved judgments. The command uses the cached CALM source when available and otherwise fetches the pinned dataset file. It requires CPU analysis only.
 - [Final ACL report](output/pdf/final_project_extended.pdf) covers verdict stability, correctness, and the effects of prompts, decoding, and precision.
-- [Editable report source](report/final_project_extended.tex) uses the ACL final style. Author information, team ID, and contribution details are marked for the team to replace.
+- [Editable report source](report/final_project_extended.tex) uses the ACL final style and the team roster from the presentation. The Division of Work is a team-review draft. Earlier standalone report versions are available in Git history.
 - [Judgment exports and analysis](results) include model scores, metric estimates, and runtime summaries. The [joint CALM and JudgeBench outputs](results/extension) also record source-question groups and JudgeBench answer labels. Preparation recreates the split manifests from pinned upstream data.
+
+### Rebuild the diagnostics from the archives
+
+From the repository root, with Python 3.12 and NumPy installed, run these commands:
+
+~~~sh
+python -m pip install "numpy>=2,<3"
+python -m style_judges.stability
+python -m style_judges.extension_report
+~~~
+
+These commands read tracked CSV, gzip, and JSON archives. They require no model weights, SQLite files, API credentials, or GPU. The [diagnostics](results/stability) include directional CALM flips by source, JudgeBench correct/wrong/tie transitions and mirrored accuracy contrasts by domain, expected agreement at temperature 0.7 from saved decision logits, local latency and VRAM, and the matched CALM precision comparison. They also regenerate the LaTeX tables. The existing API panel and larger-model tables are included as archived report fragments.
+
+To reproduce the CALM BF16 pilot on a configured GPU checkout, run `python -m style_judges.scaling calm-bf16`. The command reuses the pinned CALM manifests and checkpoint, resumes saved judgments, and enforces both the 20-minute pilot limit and the 12-hour cumulative limit.
 
 To build the report from the generated LaTeX fragments, run Tectonic from the report directory. The final report includes the result plot and works with compatible local LaTeX installations as well.
 
 ~~~powershell
 Push-Location report
-try { & ..\work\latex\tectonic.exe -X compile final_project_extended.tex }
+try { & ..\work\latex\tectonic.exe -X compile -o ..\output\pdf final_project_extended.tex }
 finally { Pop-Location }
 ~~~
 

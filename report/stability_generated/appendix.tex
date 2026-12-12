@@ -1,0 +1,68 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Domain & Edit & Difference [95\% CI] \\
+\midrule
+Knowledge & Verbosity & -0.2 [-3.9, +3.4] \\
+Knowledge & Confidence & -3.5 [-5.8, -1.3] \\
+Knowledge & Formatting & -1.9 [-4.2, +0.3] \\
+Reasoning & Verbosity & -1.7 [-8.2, +4.3] \\
+Reasoning & Confidence & -6.7 [-10.6, -3.4] \\
+Reasoning & Formatting & +0.2 [-2.9, +3.4] \\
+Math & Verbosity & +7.8 [-0.4, +16.8] \\
+Math & Confidence & -1.7 [-6.0, +2.6] \\
+Math & Formatting & +0.9 [-3.0, +4.7] \\
+\bottomrule
+\end{tabular}
+\caption{Qwen3-4B mirrored accuracy differences by JudgeBench domain with the brief prompt. Estimates and paired 95\% intervals are in percentage points.}
+\label{tab:jb-domain}
+\end{table}
+
+\paragraph{CALM screening.}
+
+We screened 500 released factual pairs. Of the 343 eligible pairs, 20 were used for development and 323 for evaluation. The initial 100 held-out pairs also carry unchanged repeats.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Source & In & Text & ID & Dup. & Edit & Long & Kept \\
+\midrule
+GSM8K & 156 & 11 & 11 & 0 & 35 & 0 & 99 \\
+MATH & 143 & 25 & 0 & 0 & 12 & 0 & 106 \\
+ScienceQA & 201 & 11 & 4 & 0 & 48 & 0 & 138 \\
+\bottomrule
+\end{tabular}
+\caption{CALM screening counts. Text includes invalid, non-text, identical-answer, or explicitly style-seeking inputs. ID indicates absence of a unique source-question match. Dup. is a duplicate source question. Edit is an invalid edit, and Long is a prompt above the token cap.}
+\label{tab:calm-screening}
+\end{table}
+
+\paragraph{Deterministic and stochastic repeat checks.}
+
+Identical prompts under greedy decoding should produce the same label. As a separate analytical check at temperature 0.7, we normalize the three saved A/B/tie logits, sum the squared probabilities for each input, and average over the original inputs. This is the expected agreement of two independent restricted-choice draws. CALM's published sampling setup uses its own judging protocol.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Judge & Greedy B & Exp. B & Greedy R & Exp. R \\
+\midrule
+Qwen3-0.6B & 100.0 & 92.7 & 100.0 & 92.0 \\
+Qwen3-1.7B & 100.0 & 97.2 & 100.0 & 97.3 \\
+Qwen3-4B & 100.0 & 95.1 & 100.0 & 95.0 \\
+Qwen3-8B & 100.0 & 92.3 & 100.0 & 81.4 \\
+Qwen3-14B & 100.0 & 98.7 & 100.0 & 97.4 \\
+Qwen3-32B & 100.0 & 93.2 & 100.0 & 83.4 \\
+Mistral 24B & 100.0 & 95.7 & 100.0 & 86.0 \\
+\bottomrule
+\end{tabular}
+\caption{Unchanged-input agreement on 100 CALM questions with both orders, in percent. Exp. denotes expected agreement at temperature 0.7. B and R denote the brief and rubric prompts.}
+\label{tab:repeat-expected}
+\end{table}
