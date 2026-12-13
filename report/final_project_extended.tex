@@ -28,10 +28,10 @@
 
 \begin{abstract}
 \input{extension_generated/abstract}
-Among the three smallest Qwen3 judges, only 4B separates the two
-answers by content: in NF4, 0.6B almost always ties and 1.7B mostly
-picks the second-listed answer, so their low flip rates do not
-indicate robustness.
+Among the three smallest Qwen3 judges, only 4B reliably separates the
+two answers by content; 0.6B and 1.7B mostly tie or follow answer
+position. With BF16 weights, the 4B CALM duplication flip rate falls
+to 10.2\%.
 \ScaleAbstract{}
 \ifapicalm
 On 40 shared CALM questions, brief-prompt duplication flips 0--5\%
@@ -181,7 +181,9 @@ beyond the original small-model comparison.
 \paragraph{Judges and decoding.}
 We evaluate Qwen3-0.6B, 1.7B, and 4B \citep{yang2025qwen3} on an RTX
 PRO 6000 Blackwell with four-bit NF4 weights and BF16 computation.
-The three smallest checkpoints use batch size one. We use deterministic one-token scoring
+The three smallest checkpoints use batch size one. A matched BF16
+check reruns all three on CALM, with Qwen3-1.7B and 4B on an NVIDIA
+A40 (Table~\ref{tab:calm-bf16}). We use deterministic one-token scoring
 and the non-thinking chat template. This mode keeps the decision to
 one constrained token, making the cost and decoding comparable across
 Qwen3 sizes. The brief prompt asks for the
@@ -254,15 +256,17 @@ conditions within each dataset.
 
 \section{Conclusion}
 On CALM, verbatim duplication moves Qwen3-4B toward the duplicated
-answer in 125 ordered comparisons and away from it in 21. On
-JudgeBench, where the three smallest judges are at or near chance,
-Qwen3-4B's mirrored duplication contrast is close to zero under the
-brief prompt and negative under the rubric, while Qwen3-32B and
-Mistral 24B favor the duplicated candidate (RQ2). Among Qwen3-0.6B,
-1.7B, and 4B, only 4B compares the answers by content. The two smaller
-checkpoints return fixed ties or positions, so their low flip rates do
-not indicate robustness, and BF16 weights turn the 0.6B ties into
-first-position choices rather than content judgments (RQ1).
+answer in 125 ordered comparisons and away from it in 21 with NF4
+weights, and in 48 versus 18 with BF16 weights, which also roughly
+halve its duplication flip rate. On JudgeBench, where the three
+smallest judges are at or near chance, Qwen3-4B's mirrored duplication
+contrast is close to zero under the brief prompt and negative under the
+rubric, while Qwen3-32B and Mistral 24B favor the duplicated candidate
+(RQ2). Among Qwen3-0.6B, 1.7B, and 4B, only 4B reliably compares the
+answers by content. The two smaller checkpoints return fixed ties or
+positions in both precisions, so their low flip rates do not indicate
+robustness (RQ1). Weight precision is part of the judge: NF4 changes
+position preference and the measured size of the duplication effect.
 Correctness-priority wording, style instructions, and order pooling
 have distinct effects on judging behavior (RQ3). Coverage, order
 agreement, and directional transitions are needed to interpret both

@@ -13,5 +13,30 @@
   "calm_bf16_pairs": 323,
   "calm_bf16_judgments": 5568,
   "calm_bf16_gpu_seconds": 179.21799999999348,
-  "total_gpu_hours": 11.657282777777823
+  "total_gpu_hours": 11.657282777777823,
+  "calm_bf16_small": {
+    "Qwen3-0.6B": {
+      "pairs": 323,
+      "judgments": 5568,
+      "gpu": "NVIDIA A40",
+      "elapsed_seconds": 204.458355294
+    },
+    "Qwen3-1.7B": {
+      "pairs": 323,
+      "judgments": 5568,
+      "gpu": "NVIDIA A40",
+      "elapsed_seconds": 231.17208665500004
+    },
+    "Qwen3-4B": {
+      "pairs": 323,
+      "judgments": 5568,
+      "gpu": "NVIDIA A40",
+      "elapsed_seconds": 431.3805418029999
+    }
+  },
+  "calm_bf16_replication": {
+    "model": "Qwen3-0.6B",
+    "cases": 5568,
+    "label_agreement": 0.9621048850574713
+  }
 }

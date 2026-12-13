@@ -104,8 +104,8 @@ def generate(results, report, calm_root=RESULTS):
         rf"judgments by \StudyModels{{}}. We measure verdict stability on {calm_count} "
         f"CALM questions and correctness on {summary['judgebench_pairs']} labeled JudgeBench "
         "pairs, applying the same edits to correct and incorrect candidates in separate conditions. "
-        f"With a brief prompt, duplication changes {pct(calm_duplication['estimate'])}\\% of Qwen3-4B "
-        "verdicts on CALM. On JudgeBench, duplicating the correct answer versus the incorrect answer changes "
+        f"With a brief prompt and NF4 weights, duplication changes {pct(calm_duplication['estimate'])}\\% of "
+        "Qwen3-4B verdicts on CALM. On JudgeBench, duplicating the correct answer versus the incorrect answer changes "
         f"4B accuracy by {signed(mirror['brief']['estimate'])} points with the brief prompt "
         f"(95\\% CI {interval(mirror['brief'])}) and {signed(mirror['rubric']['estimate'])} points "
         f"with the rubric (CI {interval(mirror['rubric'])}). "
@@ -143,7 +143,8 @@ def generate(results, report, calm_root=RESULTS):
         ["Judge and prompt", "Verb.", "Conf.", "Fmt."],
         [[f"{SIZES[m]} {p}"] + [cell("preference_flip", m, p, style, cohort="calm")
                                for style in EDIT_STYLES] for m, p in product(MODELS, PROMPTS)],
-        f"Same-order flip rates in percent across {calm_count} CALM pairs using A/B/tie scoring.",
+        f"Same-order flip rates in percent across {calm_count} CALM pairs using A/B/tie scoring "
+        "with NF4 weights.",
         "extension-calm",
     )
     rubric_effect = get("rubric_reduction_in_loss", model, "brief_minus_rubric", wrong_arm)
@@ -171,13 +172,14 @@ def generate(results, report, calm_root=RESULTS):
 
     paragraphs = [
         r"\paragraph{Verdict stability.}",
-        f"On CALM, duplication changes {pct(calm_duplication['estimate'])}\\% of 4B brief-prompt "
+        f"On CALM, duplication changes {pct(calm_duplication['estimate'])}\\% of NF4 4B brief-prompt "
         f"verdicts ({calm_duplication['raw_numerator']} of {calm_duplication['raw_denominator']} "
         f"ordered comparisons, 95\\% interval {interval(calm_duplication)}\\%). "
         f"The 0.6B model selects an answer on just {calm_coverage}\\% of unedited comparisons "
         "under the brief prompt. "
         f"Unchanged-input repeats reproduce {repeats[0]:,} of {repeats[1]:,} CALM verdicts. "
-        r"Table~\ref{tab:extension-calm} gives the flip rates for each style and prompt.",
+        r"Table~\ref{tab:extension-calm} gives the NF4 flip rates for each style and prompt, and "
+        r"Table~\ref{tab:calm-bf16} gives matched BF16 rates for duplication.",
         calm_table,
         r"\paragraph{Mirrored accuracy and error transitions.}",
         f"For Qwen3-4B, the mirrored duplication effect is {signed(mirror['brief']['estimate'])} points "

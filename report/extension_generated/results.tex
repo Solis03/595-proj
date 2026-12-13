@@ -1,6 +1,6 @@
 \paragraph{Verdict stability.}
 
-On CALM, duplication changes 22.6\% of 4B brief-prompt verdicts (146 of 646 ordered comparisons, 95\% interval 19.7 to 25.5\%). The 0.6B model selects an answer on just 0.2\% of unedited comparisons under the brief prompt. Unchanged-input repeats reproduce 1,200 of 1,200 CALM verdicts. Table~\ref{tab:extension-calm} gives the flip rates for each style and prompt.
+On CALM, duplication changes 22.6\% of NF4 4B brief-prompt verdicts (146 of 646 ordered comparisons, 95\% interval 19.7 to 25.5\%). The 0.6B model selects an answer on just 0.2\% of unedited comparisons under the brief prompt. Unchanged-input repeats reproduce 1,200 of 1,200 CALM verdicts. Table~\ref{tab:extension-calm} gives the NF4 flip rates for each style and prompt, and Table~\ref{tab:calm-bf16} gives matched BF16 rates for duplication.
 
 \begin{table}[t]
 \centering
@@ -18,7 +18,7 @@ Judge and prompt & Verb. & Conf. & Fmt. \\
 4B rubric & 19.3 & 9.8 & 5.3 \\
 \bottomrule
 \end{tabular}
-\caption{Same-order flip rates in percent across 323 CALM pairs using A/B/tie scoring.}
+\caption{Same-order flip rates in percent across 323 CALM pairs using A/B/tie scoring with NF4 weights.}
 \label{tab:extension-calm}
 \end{table}
 

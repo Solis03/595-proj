@@ -25,7 +25,7 @@ Mistral 24B & 98.5 & 50.0 & 95.4 & 98.5 & 50.3 & 51.7 \\
 
 \paragraph{Direction of style effects.}
 
-On CALM, brief-prompt duplication moves Qwen3-4B toward the edited answer in 125 comparisons and away in 21. The direction is the same in all three sources. On JudgeBench, the mirrored effect changes across judges and prompts.
+On CALM, brief-prompt duplication with NF4 weights moves Qwen3-4B toward the edited answer in 125 comparisons and away in 21. The direction is the same in all three sources. On JudgeBench, the mirrored effect changes across judges and prompts.
 
 \begin{table}[t]
 \centering
@@ -40,7 +40,7 @@ MATH & 38/8 & 8/7 & 7/4 \\
 ScienceQA & 42/11 & 3/10 & 2/7 \\
 \bottomrule
 \end{tabular}
-\caption{Raw flips toward/away from the edited answer for Qwen3-4B, brief prompt. The transition export also separates changes involving a tie.}
+\caption{Raw flips toward/away from the edited answer for Qwen3-4B, brief prompt, NF4 weights. The transition export also separates changes involving a tie.}
 \label{tab:calm-direction}
 \end{table}
 
@@ -90,30 +90,28 @@ Mistral 24B & 320 & 500 & 21.8 & 54.2 \\
 \label{tab:local-cost}
 \end{table}
 
-\paragraph{CALM precision pilot.}
+\paragraph{CALM precision check.}
 
-Qwen3-0.6B was tested in BF16 at batch size one on 323 CALM questions with matching NF4 input hashes (5,568 judgments). Under the brief prompt, the model chooses an answer in 98.0\% of BF16 judgments versus 0.2\% of NF4 judgments. The added choices follow position rather than content: 98.4\% of the BF16 brief-prompt choices select the first-listed answer, and only 3.4\% of questions keep the same verdict after the answers are swapped (Table~\ref{tab:calm-bf16}). BF16 weights thus replace near-constant ties with a near-constant position preference, so quantization alone does not explain why this checkpoint fails to compare the two answers.
+We reran Qwen3-0.6B, 1.7B, and 4B with BF16 weights at batch size one on the 323 CALM questions; every BF16 input matches the token hash of its NF4 counterpart. Qwen3-0.6B ran on the RTX PRO 6000 and the other two on an NVIDIA A40, where a repeat of Qwen3-0.6B reproduces 96.2\% of the RTX BF16 labels. Under the brief prompt, BF16 raises 0.6B coverage from 0.2\% to 98.0\%, but only 1.5\% of its decisions pick the second-listed answer and 3.4\% of questions keep their verdict after a swap, so the new choices follow position. Qwen3-1.7B still picks the second-listed answer in 81.3\% of decisions, while its order agreement rises from 10.8\% to 37.5\%. For Qwen3-4B, order agreement rises from 60.7\% to 78.0\% and the duplication flip rate falls from 22.6\% to 10.2\% (paired difference -12.4 points, 95\% interval -16.1 to -8.8). Its duplication moves toward and away from the edited answer change from 125/21 to 48/18 (Table~\ref{tab:calm-bf16}).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Measure & Brief & Rubric \\
+Judge & Cov. & 2nd & Agr. & Dup. & Twd./away NF4 & Twd./away BF16 \\
 \midrule
-Coverage, NF4 & 0.2 & 0.0 \\
-Coverage, BF16 & 98.0 & 86.1 \\
-Coverage change & +97.8 & +86.1 \\
-Coverage change CI & [+96.4, +98.9] & [+82.8, +89.0] \\
-Agree, NF4/BF16 & 99.7/3.4 & 100.0/19.8 \\
-Duplication, NF4 & 0/0 & 0/0 \\
-Duplication, BF16 & 7/0 & 27/12 \\
-First position, BF16 & 98.4 & 90.6 \\
+0.6B B & 0.2/98.0 & 0.0/1.5 & 99.7/3.4 & 0.5/4.8 & 0/0 & 7/0 \\
+0.6B R & 0.0/86.1 & 0.0/8.0 & 100.0/19.8 & 0.3/19.7 & 0/0 & 27/12 \\
+1.7B B & 100.0/100.0 & 87.5/81.3 & 10.8/37.5 & 6.3/10.1 & 34/7 & 33/31 \\
+1.7B R & 99.7/99.1 & 77.7/72.8 & 5.6/49.2 & 4.8/12.4 & 21/8 & 42/32 \\
+4B B & 100.0/100.0 & 36.8/58.8 & 60.7/78.0 & 22.6/10.2 & 125/21 & 48/18 \\
+4B R & 99.5/91.3 & 34.5/55.1 & 52.6/71.2 & 19.3/15.0 & 89/32 & 30/12 \\
 \bottomrule
 \end{tabular}
-\caption{Matched CALM precision pilot for Qwen3-0.6B. Coverage and order agreement are percentages on original pairs. Coverage change is BF16 minus NF4 in percentage points, with paired 95\% intervals. Duplication rows count raw flips toward/away from the edited answer. First position is the share of BF16 non-tie choices that select the first-listed answer.}
+\caption{Matched CALM precision check in percent; each of the first four cells gives NF4/BF16. Coverage, second-position choices (ties in the denominator), and order agreement use unedited pairs. Dup. is the same-order duplication flip rate, and the last two columns count raw duplication flips toward/away from the edited answer. B and R denote the brief and rubric prompts. NF4 runs and the Qwen3-0.6B BF16 run used the RTX PRO 6000; the Qwen3-1.7B and 4B BF16 runs used an NVIDIA A40.}
 \label{tab:calm-bf16}
-\end{table}
+\end{table*}
 
-The full study used 11.657 cumulative GPU worker hours, including 2.99 minutes for this CALM precision pilot.
+The RTX ledger records 11.657 GPU worker hours, including 2.99 minutes for the Qwen3-0.6B BF16 pilot; the A40 check used 14.5 minutes, including model loading.

@@ -1,0 +1,15 @@
+{
+  "model": "Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "precision": "bf16",
+  "batch_size": 1,
+  "judgments": 5568,
+  "gpu": "NVIDIA A40",
+  "torch": "2.13.0+cu130",
+  "cuda": "13.0",
+  "transformers": "4.57.6",
+  "load_seconds": 2.2268568709999954,
+  "scoring_seconds": 428.98141257,
+  "elapsed_seconds": 431.3805418029999,
+  "peak_reserved_bytes": 8369733632
+}

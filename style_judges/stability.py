@@ -244,6 +244,12 @@ def precision_metrics(catalog, archives, sources, transitions):
                 stats.add("coverage_delta", model, prompt, "ordered", arm, (b != TIE).astype(int) - (a != TIE))
                 stats.add("order_consistency_delta", model, prompt, "ordered", arm,
                           (b[:, 0] == b[:, 1]).astype(int) - (a[:, 0] == a[:, 1]))
+                if arm != "original":
+                    # Paired BF16-minus-NF4 change in the same-order flip rate for this edit.
+                    flip_a = a != outcomes(rows, nf4, prompt, "original")
+                    flip_b = b != outcomes(rows, records_by_key, prompt, "original")
+                    stats.add("flip_rate_delta", model, prompt, "ordered", arm,
+                              flip_b.astype(int) - flip_a)
         metrics.extend(dict(row, population="matched") for row in stats.metrics)
     return metrics, coverage
 

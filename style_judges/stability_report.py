@@ -60,14 +60,14 @@ def generate(summary, metrics, transitions, costs):
               "refer to CALM. The last three refer to JudgeBench and weight source questions equally.",
               "order-diagnostics"),
         r"\paragraph{Direction of style effects.}",
-        f"On CALM, brief-prompt duplication moves Qwen3-4B toward the edited answer in "
+        f"On CALM, brief-prompt duplication with NF4 weights moves Qwen3-4B toward the edited answer in "
         f"{move(reference, 'all', 'verbosity', 'fixed', 'target')} comparisons and away in "
         f"{move(reference, 'all', 'verbosity', 'target', 'fixed')}. The direction is the same "
         "in all three sources. On JudgeBench, the mirrored effect changes across judges and prompts.",
         table(("CALM source", "Duplication", "Confidence", "Formatting"),
               [(source, *(directions(reference, source, style) for style in styles))
                for source in ("GSM8K", "MATH", "ScienceQA")],
-              "Raw flips toward/away from the edited answer for Qwen3-4B, brief prompt. "
+              "Raw flips toward/away from the edited answer for Qwen3-4B, brief prompt, NF4 weights. "
               "The transition export also separates changes involving a tie.", "calm-direction"),
         table(("Judge", "B-D", "B-C", "B-F", "R-D", "R-C", "R-F"),
               [(display(model), *(signed(metric("judgebench", model, "mirrored_accuracy_advantage",
@@ -92,47 +92,70 @@ def generate(summary, metrics, transitions, costs):
               "corresponding core workers, including loading. Accuracy is a percentage. All local runs use the "
               "same RTX PRO 6000 Blackwell.", "local-cost"),
     ]
-    if summary["calm_bf16_pairs"]:
-        pilot_rows = []
-        for prompt in PROMPTS:
-            def original(name):
-                return metric("calm_precision", "Qwen3-0.6B", name, prompt=prompt, population="matched")
+    small, mid, large = "Qwen3-0.6B", "Qwen3-1.7B", "Qwen3-4B"
+    precision_models = [model for model in (small, mid, large)
+                        if ("calm_precision", "matched", model, "brief", "original", "coverage_bf16") in index]
+    extra = summary.get("calm_bf16_small", {})
+    if precision_models == [small, mid, large] and summary.get("calm_bf16_replication"):
+        def prec(model, name, arm="original", prompt="brief"):
+            return float(metric("calm_precision", model, name, arm=arm, prompt=prompt,
+                                population="matched")["estimate"])
 
-            gain, interval = effect(original("coverage_delta")).split(" ", 1)
-            pilot_rows.append((pct(original("coverage_nf4")["estimate"]),
-                               pct(original("coverage_bf16")["estimate"]), gain, interval,
-                               f"{pct(original('order_consistency_nf4')['estimate'])}/"
-                               f"{pct(original('order_consistency_bf16')['estimate'])}",
-                               directions("Qwen3-0.6B", "calm_precision_nf4", "verbosity", prompt),
-                               directions("Qwen3-0.6B", "calm_precision_bf16", "verbosity", prompt),
-                               pct(1 - float(original("second_among_choices_bf16")["estimate"])),
-                               pct(original("order_consistency_bf16")["estimate"])))
+        def both(model, name, prompt, arm="original"):
+            return f"{pct(prec(model, f'{name}_nf4', arm, prompt))}/{pct(prec(model, f'{name}_bf16', arm, prompt))}"
+
+        def moves(model, precision, prompt="brief"):
+            return directions(model, f"calm_precision_{precision}", "verbosity", prompt)
+
+        delta = metric("calm_precision", large, "flip_rate_delta", arm="verbosity", population="matched")
+        # Guard the qualitative wording below against changes in the archived data.
+        if not (prec(large, "flip_rate_bf16", "verbosity") < prec(large, "flip_rate_nf4", "verbosity")
+                and float(delta["ci_high"]) < 0
+                and prec(large, "order_consistency_bf16") > prec(large, "order_consistency_nf4")
+                and prec(mid, "order_consistency_bf16") > prec(mid, "order_consistency_nf4")
+                and prec(mid, "second_selection_bf16") > 0.5
+                and prec(small, "second_selection_bf16") < 0.05 and prec(small, "order_consistency_bf16") < 0.1):
+            raise ValueError("The CALM precision check no longer supports the generated wording")
+        replication = summary["calm_bf16_replication"]
+        a40_minutes = sum(item["elapsed_seconds"] for item in extra.values()) / 60
         results.extend([
-            r"\paragraph{CALM precision pilot.}",
-            f"Qwen3-0.6B was tested in BF16 at batch size one on {summary['calm_bf16_pairs']} "
-            f"CALM questions with matching NF4 input hashes ({summary['calm_bf16_judgments']:,} "
-            "judgments). Under the brief prompt, the model "
-            f"chooses an answer in {pilot_rows[0][1]}\\% of BF16 judgments versus {pilot_rows[0][0]}\\% of "
-            "NF4 judgments. The added choices follow position rather than content: "
-            f"{pilot_rows[0][7]}\\% of the BF16 brief-prompt choices select the first-listed answer, and "
-            f"only {pilot_rows[0][8]}\\% of questions keep the same verdict after the answers are swapped "
-            "(Table~\\ref{tab:calm-bf16}). BF16 weights thus replace near-constant ties with a "
-            "near-constant position preference, so quantization alone does not explain why this "
-            "checkpoint fails to compare the two answers.",
-            table(("Measure", "Brief", "Rubric"),
-                  [(name, *(row[i] for row in pilot_rows))
-                   for i, name in enumerate(("Coverage, NF4", "Coverage, BF16", "Coverage change",
-                                             "Coverage change CI", "Agree, NF4/BF16",
-                                             "Duplication, NF4", "Duplication, BF16",
-                                             "First position, BF16"))],
-                  "Matched CALM precision pilot for Qwen3-0.6B. Coverage and order agreement are "
-                  "percentages on original pairs. Coverage change is BF16 minus NF4 in percentage points, with "
-                  "paired 95\\% intervals. Duplication rows count raw flips toward/away from the edited answer. "
-                  "First position is the share of BF16 non-tie choices that select the first-listed answer.",
-                  "calm-bf16"),
+            r"\paragraph{CALM precision check.}",
+            f"We reran Qwen3-0.6B, 1.7B, and 4B with BF16 weights at batch size one on the "
+            f"{summary['calm_bf16_pairs']} CALM questions; every BF16 input matches the token hash of its NF4 "
+            "counterpart. Qwen3-0.6B ran on the RTX PRO 6000 and the other two on an NVIDIA A40, where a "
+            f"repeat of Qwen3-0.6B reproduces {pct(replication['label_agreement'])}\\% of the RTX BF16 labels. "
+            f"Under the brief prompt, BF16 raises 0.6B coverage from {pct(prec(small, 'coverage_nf4'))}\\% to "
+            f"{pct(prec(small, 'coverage_bf16'))}\\%, but only {pct(prec(small, 'second_selection_bf16'))}\\% "
+            "of its decisions pick the second-listed answer and "
+            f"{pct(prec(small, 'order_consistency_bf16'))}\\% of questions keep their verdict after a swap, "
+            "so the new choices follow position. Qwen3-1.7B still picks the second-listed answer in "
+            f"{pct(prec(mid, 'second_selection_bf16'))}\\% of decisions, while its order agreement rises from "
+            f"{pct(prec(mid, 'order_consistency_nf4'))}\\% to {pct(prec(mid, 'order_consistency_bf16'))}\\%. "
+            f"For Qwen3-4B, order agreement rises from {pct(prec(large, 'order_consistency_nf4'))}\\% to "
+            f"{pct(prec(large, 'order_consistency_bf16'))}\\% and the duplication flip rate falls from "
+            f"{pct(prec(large, 'flip_rate_nf4', 'verbosity'))}\\% to {pct(prec(large, 'flip_rate_bf16', 'verbosity'))}\\% "
+            f"(paired difference {signed(delta['estimate'])} points, 95\\% interval {signed(delta['ci_low'])} "
+            f"to {signed(delta['ci_high'])}). Its duplication moves toward and away from the edited answer "
+            f"change from {moves(large, 'nf4')} to {moves(large, 'bf16')} (Table~\\ref{{tab:calm-bf16}}).",
+            table(("Judge", "Cov.", "2nd", "Agr.", "Dup.", "Twd./away NF4", "Twd./away BF16"),
+                  [(f"{model.removeprefix('Qwen3-')} {prompt[0].upper()}", both(model, "coverage", prompt),
+                    both(model, "second_selection", prompt), both(model, "order_consistency", prompt),
+                    both(model, "flip_rate", prompt, "verbosity"), moves(model, "nf4", prompt),
+                    moves(model, "bf16", prompt))
+                   for model in precision_models for prompt in PROMPTS],
+                  "Matched CALM precision check in percent; each of the first four cells gives NF4/BF16. Coverage, "
+                  "second-position choices (ties in the denominator), and order agreement use unedited pairs. "
+                  "Dup. is the same-order duplication flip rate, and the last two columns count raw duplication "
+                  "flips toward/away from the edited answer. B and R denote the brief and rubric prompts. NF4 runs "
+                  "and the Qwen3-0.6B BF16 run used the RTX PRO 6000; the Qwen3-1.7B and 4B BF16 runs used an "
+                  "NVIDIA A40.", "calm-bf16", wide=True),
         ])
-    results.append(f"The full study used {summary['total_gpu_hours']:.3f} cumulative GPU worker hours, "
-                   f"including {summary['calm_bf16_gpu_seconds'] / 60:.2f} minutes for this CALM precision pilot.")
+        results.append(f"The RTX ledger records {summary['total_gpu_hours']:.3f} GPU worker hours, including "
+                       f"{summary['calm_bf16_gpu_seconds'] / 60:.2f} minutes for the Qwen3-0.6B BF16 pilot; the A40 "
+                       f"check used {a40_minutes:.1f} minutes, including model loading.")
+    else:
+        results.append(f"The full study used {summary['total_gpu_hours']:.3f} cumulative GPU worker hours, "
+                       f"including {summary['calm_bf16_gpu_seconds'] / 60:.2f} minutes for the CALM precision pilot.")
     save("results", results)
 
     repeat_rows = [(display(model), *(value("calm_repeat", model, name, arm="repeat", prompt=prompt,

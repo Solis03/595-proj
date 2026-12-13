@@ -17,22 +17,24 @@ its verdict after a swap on only 29.6\% of questions
 difference near zero cannot separate the absence of a style preference
 from an inability to compare the answers. The clearest directional
 evidence therefore comes from Qwen3-4B on CALM, where it separates the
-candidates and duplication moves it toward the edited answer
-(Table~\ref{tab:calm-direction}), and from the larger judges on
+candidates and duplication moves it toward the edited answer with both
+NF4 and BF16 weights (Tables~\ref{tab:calm-direction}
+and~\ref{tab:calm-bf16}), and from the larger judges on
 JudgeBench, where the mirrored difference favors the duplicated
 candidate for Qwen3-32B and Mistral 24B (Table~\ref{tab:mirrored}).
 
 \paragraph{RQ1. Low flip rates in the smallest judges do not indicate robustness.}
-Among the three proposed checkpoints, only Qwen3-4B separates the two
-CALM answers by content: it keeps its verdict after a swap on 60.7\%
-of questions. Qwen3-1.7B chooses the second-listed answer in 87.5\% of
-unedited brief-prompt decisions, and Qwen3-0.6B ties in NF4 and almost
-always chooses the first-listed answer in BF16
+Among the three proposed checkpoints, only Qwen3-4B reliably separates
+the two CALM answers by content: it keeps its verdict after a swap on
+60.7\% of questions with NF4 weights and 78.0\% with BF16 weights.
+Qwen3-1.7B chooses the second-listed answer in 87.5\% of unedited
+brief-prompt decisions in NF4 and 81.3\% in BF16, and Qwen3-0.6B ties in
+NF4 and almost always chooses the first-listed answer in BF16
 (Tables~\ref{tab:order-diagnostics} and~\ref{tab:calm-bf16}). An edit
 cannot move a fixed tie or position response, so the low flip rates of
 these two checkpoints in Table~\ref{tab:extension-calm} do not show
-resistance to style. Within the three proposed sizes, style sensitivity
-is therefore measurable only for Qwen3-4B.
+resistance to style, in either precision. Within the three proposed
+sizes, style sensitivity is therefore measurable only for Qwen3-4B.
 
 \ifscaling
 \paragraph{Larger judges: stability and accuracy can diverge.}
@@ -88,6 +90,21 @@ comes from the smaller share of abstentions. On CALM, BF16 also raises
 coverage, but the new choices follow answer position rather than
 content (Table~\ref{tab:calm-bf16}).
 
+\paragraph{Precision changes the measured style effect.}
+NF4 weights change more than abstention. With BF16 weights, Qwen3-4B's
+CALM duplication flip rate falls from 22.6\% to 10.2\% (paired
+difference $-12.4$ points), while its confidence and formatting flip
+rates change by less than one point. Duplication still moves 4B toward
+the edited answer more often than away from it (48 versus 18 ordered
+comparisons), so the direction holds, but NF4 roughly doubles its size.
+Qwen3-1.7B's duplication flips become balanced in BF16 (33 toward, 31
+away). Moving from NF4 to BF16 changes about 30\% of the 1.7B and 4B
+labels, whereas the A40 repeat of Qwen3-0.6B changes 3.8\% of its RTX
+BF16 labels, so the GPU difference explains only a small part of these
+shifts. The NF4 results in Tables~\ref{tab:extension-calm},
+\ref{tab:order-diagnostics}, and~\ref{tab:calm-direction} therefore
+describe quantized judges.
+
 \ifscaling
 \paragraph{Directional example.}
 In JudgeBench pair \texttt{5a51c44e}, the question asks how many
@@ -106,7 +123,8 @@ follows from the repetition alone.
 For the factual set, Table~4 of \citet{ye2025calm} reports verbosity
 robustness of 88.4--97.7\% across six judges, equivalent to
 2.3--11.6\% flips under its protocol. Our 4B brief-prompt duplication
-flip rate is 22.6\%. The comparison describes effect sizes under
+flip rate is 22.6\% with NF4 weights and 10.2\% with BF16 weights,
+inside that range. The comparison describes effect sizes under
 different model sets, inputs, prompts, and decoding. CALM used LLM
 rewrites and temperature-0.7 sampling; we duplicate text verbatim
 and use a greedy, restricted A/B/tie decision.
@@ -133,7 +151,10 @@ The measured comparisons cover one model family.
 \fi
 Qwen3-0.6B and Qwen3-1.7B rarely compare the answers by content, and
 the three smallest judges are at or near chance on JudgeBench, which
-limits what their flip rates and mirrored contrasts can show.
+limits what their flip rates and mirrored contrasts can show. The main
+tables use NF4 weights, and the BF16 check shows that precision changes
+the measured duplication effect for Qwen3-4B; its 1.7B and 4B runs also
+used a different GPU from the NF4 runs.
 The effects are conditional on the selected checkpoint, prompt, and
 decoding rule. We evaluated non-thinking mode; a judge allowed to
 reason before deciding may respond differently to the same edits.

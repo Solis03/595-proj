@@ -82,6 +82,16 @@ These commands read tracked CSV, gzip, and JSON archives. They require no model 
 
 To reproduce the CALM BF16 pilot on a configured GPU checkout, run `python -m style_judges.scaling calm-bf16`. The command reuses the pinned CALM manifests and checkpoint, resumes saved judgments, and enforces both the 20-minute pilot limit and the 12-hour cumulative limit.
 
+The matched BF16 check for Qwen3-1.7B and 4B (with a Qwen3-0.6B repeat as a cross-GPU control) ran separately on a Great Lakes A40, so it is not charged to the RTX ledger. It needs `python -m style_judges.sources data`, PyTorch with CUDA, and `transformers==4.57.6`. The runner rebuilds the 323 CALM pairs, checks every rendered input against the token hash in the NF4 archives, and scores the same 5,568 cases per model at batch size one:
+
+~~~sh
+python -m style_judges.calm_bf16_small fetch --model-root /local/scratch/qwen3
+python -m style_judges.calm_bf16_small run --model-root /local/scratch/qwen3
+# or, on Great Lakes:  PY=$(which python) sbatch --output=logs/%x-%j.out slurm/calm_bf16_small.sbatch
+~~~
+
+The judgments and run metadata are in [results/calm_bf16_small](results/calm_bf16_small). `python -m style_judges.stability` folds them into the precision table.
+
 To build the report from the generated LaTeX fragments, run Tectonic from the report directory. The final report includes the result plot and works with compatible local LaTeX installations as well.
 
 ~~~powershell
