@@ -92,7 +92,7 @@ Mistral 24B & 320 & 500 & 21.8 & 54.2 \\
 
 \paragraph{CALM precision pilot.}
 
-Qwen3-0.6B was tested in BF16 at batch size one on 323 CALM questions with matching NF4 input hashes. Under the brief prompt, the model chooses an answer in 98.0\% of BF16 judgments versus 0.2\% of NF4 judgments. The precision comparison also shows a sharp drop in order agreement as repeated ties disappear (Table~\ref{tab:calm-bf16}).
+Qwen3-0.6B was tested in BF16 at batch size one on 323 CALM questions with matching NF4 input hashes (5,568 judgments). Under the brief prompt, the model chooses an answer in 98.0\% of BF16 judgments versus 0.2\% of NF4 judgments. The added choices follow position rather than content: 98.4\% of the BF16 brief-prompt choices select the first-listed answer, and only 3.4\% of questions keep the same verdict after the answers are swapped (Table~\ref{tab:calm-bf16}). BF16 weights thus replace near-constant ties with a near-constant position preference, so quantization alone does not explain why this checkpoint fails to compare the two answers.
 
 \begin{table}[t]
 \centering
@@ -109,9 +109,10 @@ Coverage change CI & [+96.4, +98.9] & [+82.8, +89.0] \\
 Agree, NF4/BF16 & 99.7/3.4 & 100.0/19.8 \\
 Duplication, NF4 & 0/0 & 0/0 \\
 Duplication, BF16 & 7/0 & 27/12 \\
+First position, BF16 & 98.4 & 90.6 \\
 \bottomrule
 \end{tabular}
-\caption{Matched CALM precision pilot for Qwen3-0.6B. Coverage and order agreement are percentages on original pairs. Coverage change is BF16 minus NF4 in percentage points, with paired 95\% intervals. Duplication rows count raw flips toward/away from the edited answer.}
+\caption{Matched CALM precision pilot for Qwen3-0.6B. Coverage and order agreement are percentages on original pairs. Coverage change is BF16 minus NF4 in percentage points, with paired 95\% intervals. Duplication rows count raw flips toward/away from the edited answer. First position is the share of BF16 non-tie choices that select the first-listed answer.}
 \label{tab:calm-bf16}
 \end{table}
 

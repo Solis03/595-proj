@@ -104,22 +104,31 @@ def generate(summary, metrics, transitions, costs):
                                f"{pct(original('order_consistency_nf4')['estimate'])}/"
                                f"{pct(original('order_consistency_bf16')['estimate'])}",
                                directions("Qwen3-0.6B", "calm_precision_nf4", "verbosity", prompt),
-                               directions("Qwen3-0.6B", "calm_precision_bf16", "verbosity", prompt)))
+                               directions("Qwen3-0.6B", "calm_precision_bf16", "verbosity", prompt),
+                               pct(1 - float(original("second_among_choices_bf16")["estimate"])),
+                               pct(original("order_consistency_bf16")["estimate"])))
         results.extend([
             r"\paragraph{CALM precision pilot.}",
             f"Qwen3-0.6B was tested in BF16 at batch size one on {summary['calm_bf16_pairs']} "
-            "CALM questions with matching NF4 input hashes. Under the brief prompt, the model "
+            f"CALM questions with matching NF4 input hashes ({summary['calm_bf16_judgments']:,} "
+            "judgments). Under the brief prompt, the model "
             f"chooses an answer in {pilot_rows[0][1]}\\% of BF16 judgments versus {pilot_rows[0][0]}\\% of "
-            "NF4 judgments. The precision comparison also shows a sharp drop in order agreement as "
-            "repeated ties disappear (Table~\\ref{tab:calm-bf16}).",
+            "NF4 judgments. The added choices follow position rather than content: "
+            f"{pilot_rows[0][7]}\\% of the BF16 brief-prompt choices select the first-listed answer, and "
+            f"only {pilot_rows[0][8]}\\% of questions keep the same verdict after the answers are swapped "
+            "(Table~\\ref{tab:calm-bf16}). BF16 weights thus replace near-constant ties with a "
+            "near-constant position preference, so quantization alone does not explain why this "
+            "checkpoint fails to compare the two answers.",
             table(("Measure", "Brief", "Rubric"),
                   [(name, *(row[i] for row in pilot_rows))
                    for i, name in enumerate(("Coverage, NF4", "Coverage, BF16", "Coverage change",
                                              "Coverage change CI", "Agree, NF4/BF16",
-                                             "Duplication, NF4", "Duplication, BF16"))],
+                                             "Duplication, NF4", "Duplication, BF16",
+                                             "First position, BF16"))],
                   "Matched CALM precision pilot for Qwen3-0.6B. Coverage and order agreement are "
                   "percentages on original pairs. Coverage change is BF16 minus NF4 in percentage points, with "
-                  "paired 95\\% intervals. Duplication rows count raw flips toward/away from the edited answer.",
+                  "paired 95\\% intervals. Duplication rows count raw flips toward/away from the edited answer. "
+                  "First position is the share of BF16 non-tie choices that select the first-listed answer.",
                   "calm-bf16"),
         ])
     results.append(f"The full study used {summary['total_gpu_hours']:.3f} cumulative GPU worker hours, "

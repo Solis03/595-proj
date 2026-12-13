@@ -23,6 +23,8 @@ OUTPUT = RESULTS / "stability"
 CORE_STAGES = ("core-1", "core-2", "core-3")
 BF16_STAGES = ("calm-bf16-1", "calm-bf16-2")
 SMALL = "Qwen3-0.6B"
+SMALL_BF16 = RESULTS / "calm_bf16_small"
+EXTRA_BF16_MODELS = ("Qwen3-1.7B", "Qwen3-4B")
 FIXED, TARGET, TIE = map(IDENTITIES.get, ("fixed", "target", "tie"))
 
 
@@ -172,40 +174,78 @@ def repeat_metrics(catalog, archives):
     return [dict(row, population="repeat_sample") for row in stats.metrics]
 
 
-def precision_metrics(snapshot, catalog, nf4, transitions):
-    records_by_key = {}
+def add_bf16(out, row, model, catalog, nf4):
+    """Validate one BF16 CALM judgment against the matched NF4 input and store it."""
+    validate_record(row, MODELS[model], "bf16")
+    key = row_key(row)
+    if (key in out or row["model"] != model or catalog[key[0]]["cohort"] != "calm"
+            or row["input_hash"] != nf4[key]["input_hash"]):
+        raise ValueError(f"Duplicate or unmatched BF16 CALM case {model} {key}")
+    out[key] = row
+
+
+def bf16_sources(snapshot, catalog, archives):
+    """BF16 CALM judgments: Qwen3-0.6B from the RTX scaling stages, 1.7B and 4B from the A40 check."""
+    sources = {SMALL: {}}
     for stage in BF16_STAGES:
-        if not (SCALING / f"{stage}_judgments.csv.gz").exists():
+        if (SCALING / f"{stage}_judgments.csv.gz").exists():
+            for row in stage_records(stage, snapshot["input_manifest"]):
+                add_bf16(sources[SMALL], row, SMALL, catalog, archives[SMALL])
+    for model in EXTRA_BF16_MODELS:
+        path = SMALL_BF16 / f"{model}_judgments.csv.gz"
+        if path.exists():
+            sources[model] = {}
+            for row in records(path):
+                add_bf16(sources[model], row, model, catalog, archives[model])
+    return sources
+
+
+def bf16_replication(catalog, archives, rtx):
+    """Label agreement between the A40 repeat of Qwen3-0.6B and its archived RTX BF16 run."""
+    path = SMALL_BF16 / f"{SMALL}_judgments.csv.gz"
+    if not path.exists() or not rtx:
+        return None
+    a40 = {}
+    for row in records(path):
+        add_bf16(a40, row, SMALL, catalog, archives[SMALL])
+    shared = sorted(a40.keys() & rtx.keys())
+    agree = sum(a40[key]["label"] == rtx[key]["label"] for key in shared)
+    return dict(model=SMALL, cases=len(shared), label_agreement=agree / len(shared) if shared else None)
+
+
+def precision_metrics(catalog, archives, sources, transitions):
+    metrics, coverage = [], {}
+    calm = sorted((row for row in catalog.values() if row["cohort"] == "calm"), key=lambda row: row["pair_id"])
+    for model, records_by_key in sources.items():
+        nf4 = archives[model]
+        rows = [row for row in calm if expected_keys([row]) <= records_by_key.keys()]
+        coverage[model] = (len(rows), len(records_by_key))
+        if not rows:
             continue
-        for row in stage_records(stage, snapshot["input_manifest"]):
-            validate_record(row, MODELS[SMALL], "bf16")
-            key = row_key(row)
-            if (key in records_by_key or row["model"] != SMALL or catalog[key[0]]["cohort"] != "calm"
-                    or row["input_hash"] != nf4[key]["input_hash"]):
-                raise ValueError(f"Duplicate or unmatched BF16 CALM case {key}")
-            records_by_key[key] = row
-    rows = sorted((row for row in catalog.values() if row["cohort"] == "calm"
-                   and expected_keys([row]) <= records_by_key.keys()), key=lambda row: row["pair_id"])
-    if not rows:
-        return [], 0, len(records_by_key)
-    stats = QuestionBootstrap(rows, "calm_precision", "bf16_minus_nf4")
-    for prompt in PROMPTS:
-        for arm in STYLES:
-            a = outcomes(rows, nf4, prompt, arm)
-            b = outcomes(rows, records_by_key, prompt, arm)
-            for precision, current in (("nf4", a), ("bf16", b)):
-                stats.add(f"coverage_{precision}", SMALL, prompt, "ordered", arm, current != TIE)
-                stats.add(f"order_consistency_{precision}", SMALL, prompt, "ordered", arm, current[:, 0] == current[:, 1])
-                if arm != "original":
-                    matrix = nf4 if precision == "nf4" else records_by_key
-                    base = outcomes(rows, matrix, prompt, "original")
-                    stats.add(f"flip_rate_{precision}", SMALL, prompt, "ordered", arm, base != current)
-                    transition_counts(transitions, rows, SMALL, prompt, arm, base, current,
-                                      ("fixed", "target", "tie"), f"calm_precision_{precision}")
-            stats.add("coverage_delta", SMALL, prompt, "ordered", arm, (b != TIE).astype(int) - (a != TIE))
-            stats.add("order_consistency_delta", SMALL, prompt, "ordered", arm,
-                      (b[:, 0] == b[:, 1]).astype(int) - (a[:, 0] == a[:, 1]))
-    return [dict(row, population="matched") for row in stats.metrics], len(rows), len(records_by_key)
+        stats = QuestionBootstrap(rows, "calm_precision", "bf16_minus_nf4")
+        for prompt in PROMPTS:
+            for arm in STYLES:
+                a = outcomes(rows, nf4, prompt, arm)
+                b = outcomes(rows, records_by_key, prompt, arm)
+                for precision, current in (("nf4", a), ("bf16", b)):
+                    second = current == np.array([TARGET, FIXED])
+                    stats.add(f"coverage_{precision}", model, prompt, "ordered", arm, current != TIE)
+                    stats.add(f"order_consistency_{precision}", model, prompt, "ordered", arm, current[:, 0] == current[:, 1])
+                    # Share of non-tie choices that pick the second-listed answer (position preference).
+                    stats.add(f"second_among_choices_{precision}", model, prompt, "ordered", arm, second, current != TIE)
+                    # Second-position choices with ties in the denominator, as in the order diagnostics table.
+                    stats.add(f"second_selection_{precision}", model, prompt, "ordered", arm, second)
+                    if arm != "original":
+                        matrix = nf4 if precision == "nf4" else records_by_key
+                        base = outcomes(rows, matrix, prompt, "original")
+                        stats.add(f"flip_rate_{precision}", model, prompt, "ordered", arm, base != current)
+                        transition_counts(transitions, rows, model, prompt, arm, base, current,
+                                          ("fixed", "target", "tie"), f"calm_precision_{precision}")
+                stats.add("coverage_delta", model, prompt, "ordered", arm, (b != TIE).astype(int) - (a != TIE))
+                stats.add("order_consistency_delta", model, prompt, "ordered", arm,
+                          (b[:, 0] == b[:, 1]).astype(int) - (a[:, 0] == a[:, 1]))
+        metrics.extend(dict(row, population="matched") for row in stats.metrics)
+    return metrics, coverage
 
 
 def efficiency(catalog, archives):
@@ -240,7 +280,9 @@ def main():
     snapshot, catalog, archives = load_nf4()
     metrics, transitions = stratified_metrics(catalog, archives)
     metrics += repeat_metrics(catalog, archives)
-    precision, pairs, calls = precision_metrics(snapshot, catalog, archives[SMALL], transitions)
+    sources = bf16_sources(snapshot, catalog, archives)
+    precision, coverage = precision_metrics(catalog, archives, sources, transitions)
+    pairs, calls = coverage[SMALL]
     costs = efficiency(catalog, archives)
     ledger = read_json(SCALING / "runs" / "gpu_budget.json")
     pilot = sum(row["elapsed_seconds"] for row in ledger if row["split"] in BF16_STAGES)
@@ -252,6 +294,17 @@ def main():
         raise ValueError("The archived precision pilot exceeds its GPU budget")
     summary = dict(calm_pairs=323, judgebench_pairs=462, models=list(archives), calm_bf16_pairs=pairs,
                    calm_bf16_judgments=calls, calm_bf16_gpu_seconds=pilot, total_gpu_hours=total)
+    # The 1.7B/4B check ran on a separate GPU, so its time is reported apart from the RTX ledger.
+    extra = {}
+    for model in (SMALL, *EXTRA_BF16_MODELS):
+        meta_path = SMALL_BF16 / f"{model}.json"
+        if meta_path.exists():
+            meta = read_json(meta_path)
+            extra[model] = dict(pairs=coverage.get(model, (0, 0))[0], judgments=meta["judgments"],
+                                gpu=meta["gpu"], elapsed_seconds=meta["elapsed_seconds"])
+    if extra:
+        summary["calm_bf16_small"] = extra
+        summary["calm_bf16_replication"] = bf16_replication(catalog, archives, sources[SMALL])
     write_csv(OUTPUT / "metrics.csv", metrics + precision)
     write_csv(OUTPUT / "transitions.csv", transitions)
     write_csv(OUTPUT / "efficiency.csv", costs)

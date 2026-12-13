@@ -218,9 +218,9 @@ def generate(results, report, calm_root=RESULTS):
         paragraphs.extend([
             r"\paragraph{Exploratory format screen.}",
             f"A stricter screen for explicit output formats leaves {screened} labeled pairs. "
-            f"The primary contrast on this subset is {signed(screen['estimate'])} points of "
-            f"accuracy loss (95\\% interval {interval(screen)} points). We added this "
-            "sensitivity check after inspecting cases. The primary sample stays fixed.",
+            f"On this subset, the Qwen3-4B brief-prompt accuracy loss from duplicating the incorrect "
+            f"answer is {signed(screen['estimate'])} points (95\\% interval {interval(screen)} points). "
+            "We added this sensitivity check after inspecting cases. The main sample stays fixed.",
         ])
 
     counts = ", ".join(f"{count} {domain}" for domain, count in sorted(summary["judgebench_domains"].items()))
@@ -245,7 +245,7 @@ def generate(results, report, calm_root=RESULTS):
         "The results files provide full hashes and retained pair IDs.",
         f"For the three smallest Qwen3 judges, the logs contain {prior['development_judgments'] + summary['pilot_calls']:,} development "
         f"judgments, {prior['heldout_judgments'] + summary['core_calls']:,} NF4 held-out judgments "
-        f"including unchanged repeats, and {summary['precision_calls']:,} matched BF16 judgments. "
+        f"including unchanged repeats, and {summary['precision_calls']:,} matched BF16 JudgeBench judgments. "
         f"GPU worker time for these comparisons was {summary['total_gpu_hours']:.2f} hours, including loading and warm-up.",
         prompts,
     ])

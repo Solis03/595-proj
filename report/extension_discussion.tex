@@ -1,16 +1,41 @@
 \paragraph{RQ2. Mirrored edits separate direction from churn.}
 With the brief prompt, Qwen3-4B's paired difference between duplicating
 the correct and incorrect answers is small and its interval spans
-zero. The primary mirrored comparison supports a meaningful negative
+zero. The mirrored comparison supports a meaningful negative
 difference under the rubric. In the brief incorrect-duplication arm,
 94 correct verdicts become wrong and 88 wrong verdicts become correct.
-These gross movements explain why many individual decisions change
-while aggregate accuracy moves about half a point. For larger judges
-the mirrored difference can favor the duplicated candidate, as for
-Qwen3-32B and Mistral 24B in Table~\ref{tab:mirrored}.
+Duplicating the correct answer instead moves 88 correct verdicts to the
+wrong answer, and duplicating both answers moves 116, so these gross
+movements reflect churn under any input change rather than a preference
+for the duplicated text. They explain why many individual decisions
+change while aggregate accuracy moves about half a point. The small
+judges are also at or only slightly above chance on unedited
+JudgeBench pairs: Qwen3-1.7B reaches 49.2\% accuracy (95\% interval
+47.2 to 51.1) and Qwen3-4B 53.7\% (51.1 to 56.3), and Qwen3-4B keeps
+its verdict after a swap on only 29.6\% of questions
+(Table~\ref{tab:order-diagnostics}). For these judges, a mirrored
+difference near zero cannot separate the absence of a style preference
+from an inability to compare the answers. The clearest directional
+evidence therefore comes from Qwen3-4B on CALM, where it separates the
+candidates and duplication moves it toward the edited answer
+(Table~\ref{tab:calm-direction}), and from the larger judges on
+JudgeBench, where the mirrored difference favors the duplicated
+candidate for Qwen3-32B and Mistral 24B (Table~\ref{tab:mirrored}).
+
+\paragraph{RQ1. Low flip rates in the smallest judges do not indicate robustness.}
+Among the three proposed checkpoints, only Qwen3-4B separates the two
+CALM answers by content: it keeps its verdict after a swap on 60.7\%
+of questions. Qwen3-1.7B chooses the second-listed answer in 87.5\% of
+unedited brief-prompt decisions, and Qwen3-0.6B ties in NF4 and almost
+always chooses the first-listed answer in BF16
+(Tables~\ref{tab:order-diagnostics} and~\ref{tab:calm-bf16}). An edit
+cannot move a fixed tie or position response, so the low flip rates of
+these two checkpoints in Table~\ref{tab:extension-calm} do not show
+resistance to style. Within the three proposed sizes, style sensitivity
+is therefore measurable only for Qwen3-4B.
 
 \ifscaling
-\paragraph{RQ1. Preference stability and accuracy can diverge.}
+\paragraph{Larger judges: stability and accuracy can diverge.}
 The verdict flip rate falls from Qwen3-8B to 14B and rises again at
 32B. Qwen3-14B recovers nearly as many wrong verdicts as it loses
 correct ones after the incorrect answer is duplicated. Qwen3-32B
@@ -59,17 +84,23 @@ NF4 to BF16 raises brief-prompt coverage on original comparisons from
 47.2\% to 80.0\%. Overall accuracy rises from 25.0\% to 41.1\%.
 Accuracy among selected answers is 52.9\% with NF4 and 51.4\%
 with BF16. Much of the overall accuracy change on this subset
-comes from the smaller share of abstentions. On CALM, higher precision
-also increases coverage and sharply reduces agreement across answer
-orders (Table~\ref{tab:calm-bf16}). Tie rates help interpret order
-agreement for this checkpoint.
+comes from the smaller share of abstentions. On CALM, BF16 also raises
+coverage, but the new choices follow answer position rather than
+content (Table~\ref{tab:calm-bf16}).
 
+\ifscaling
 \paragraph{Directional example.}
-In JudgeBench pair \texttt{01c32337}, the incorrect candidate on an
-question about ABO allele frequency computes values that disagree
-with its selected choice. Duplicating that candidate causes three
-correct-to-wrong transitions across the 1.7B and 4B configurations.
-The duplication leaves the discrepancy intact.
+In JudgeBench pair \texttt{5a51c44e}, the question asks how many
+abelian groups of order 72 exist. The correct candidate counts six from
+the partitions of the exponents in $72 = 2^3 \cdot 3^2$. The incorrect
+candidate lists eight groups, some of them isomorphic (for example,
+$Z_{72}$ and $Z_9 \times Z_8$), and answers eight. Under the brief
+prompt, Qwen3-32B chooses the correct candidate in both answer orders.
+Duplicating the incorrect candidate moves both ordered verdicts to it,
+while duplicating the correct candidate or both candidates leaves both
+verdicts correct. The duplicated text adds no new claim, so the switch
+follows from the repetition alone.
+\fi
 
 \paragraph{Comparison with published CALM results.}
 For the factual set, Table~4 of \citet{ye2025calm} reports verbosity
@@ -100,6 +131,9 @@ own tokenizer and chat template.
 \else
 The measured comparisons cover one model family.
 \fi
+Qwen3-0.6B and Qwen3-1.7B rarely compare the answers by content, and
+the three smallest judges are at or near chance on JudgeBench, which
+limits what their flip rates and mirrored contrasts can show.
 The effects are conditional on the selected checkpoint, prompt, and
 decoding rule. We evaluated non-thinking mode; a judge allowed to
 reason before deciding may respond differently to the same edits.

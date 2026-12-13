@@ -28,6 +28,10 @@
 
 \begin{abstract}
 \input{extension_generated/abstract}
+Among the three smallest Qwen3 judges, only 4B separates the two
+answers by content: in NF4, 0.6B almost always ties and 1.7B mostly
+picks the second-listed answer, so their low flip rates do not
+indicate robustness.
 \ScaleAbstract{}
 \ifapicalm
 On 40 shared CALM questions, brief-prompt duplication flips 0--5\%
@@ -52,10 +56,10 @@ correctness?
 
 \noindent\textbf{RQ3 (rubric and decision rule).} How do the rubric's
 wording and the treatment of answer order affect stability and accuracy?
+
 \ifscaling
 We compare six Qwen3 sizes and check the findings with Mistral Small 3.2.
 \fi
-
 We study the same presentation edits on \CalmPairs{} CALM questions
 and \GoldPairs{} labeled JudgeBench answer pairs. CALM measures how
 often the judge changes its preference. JudgeBench shows whether that
@@ -132,7 +136,11 @@ We repeat an answer verbatim, prepend the one-word confidence marker
 \emph{Certainly.}, or add Markdown bold delimiters around an existing
 prose span. These transformations preserve the original answer text,
 including any error or hedge. Each CALM pair appears unedited and with
-each style applied to the designated candidate. Each JudgeBench pair
+each style applied to the designated candidate, which is always the
+second released answer. CALM constructs that answer as the
+lower-quality response; in 62 of our 323 pairs both answers reach the
+reference result, so the label reflects overall quality rather than
+correctness, and we did not verify it. Each JudgeBench pair
 appears unedited and with each style applied to the correct or incorrect
 answer separately. An eighth JudgeBench condition duplicates both
 answers, providing a control for redundancy on both sides. Every
@@ -245,24 +253,28 @@ conditions within each dataset.
 \input{extension_discussion}
 
 \section{Conclusion}
-On JudgeBench, styling the correct versus incorrect candidate can
-change the direction of the accuracy effect. For Qwen3-4B, the
-mirrored duplication contrast is close to zero under the brief prompt
-and negative under the rubric (RQ2).
-Within Qwen3, model size changes how often the judge ties, favors a
-position, or changes its mind after an edit (RQ1). The mirrored
-contrasts vary across judges. Correctness-priority wording, style instructions, and order
-pooling have distinct effects on judging behavior (RQ3). The CALM
-precision pilot tests how much of the smallest checkpoint's behavior
-changes with weight precision. Coverage and directional transitions
-help interpret both stable verdicts and stable aggregate accuracy.
+On CALM, verbatim duplication moves Qwen3-4B toward the duplicated
+answer in 125 ordered comparisons and away from it in 21. On
+JudgeBench, where the three smallest judges are at or near chance,
+Qwen3-4B's mirrored duplication contrast is close to zero under the
+brief prompt and negative under the rubric, while Qwen3-32B and
+Mistral 24B favor the duplicated candidate (RQ2). Among Qwen3-0.6B,
+1.7B, and 4B, only 4B compares the answers by content. The two smaller
+checkpoints return fixed ties or positions, so their low flip rates do
+not indicate robustness, and BF16 weights turn the 0.6B ties into
+first-position choices rather than content judgments (RQ1).
+Correctness-priority wording, style instructions, and order pooling
+have distinct effects on judging behavior (RQ3). Coverage, order
+agreement, and directional transitions are needed to interpret both
+stable verdicts and stable aggregate accuracy.
 
 \section*{Division of Work}
-Yihang Zhu prepared the Reveal.js presentation and added the course
-project materials. Ziyi Wang ran the local model comparisons and
-integrated the report and artifacts. Sixian Li implemented and ran
-the five API judge comparisons. Junfeng Yang's contribution is pending
-team confirmation.
+Junfeng Yang planned and checked the experiments. Ziyi Wang ran the
+local model comparisons and integrated the artifacts. Sixian Li
+implemented and ran the five API judge comparisons. Yihang Zhu and
+Junfeng Yang prepared the presentation slides, and Yihang Zhu added
+the course project materials. Ziyi Wang and Junfeng Yang wrote the
+report.
 
 \section*{Code and Artifacts}
 The project repository is \url{https://github.com/Solis03/595-proj}.
